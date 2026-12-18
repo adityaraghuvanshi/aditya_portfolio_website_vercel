@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Poppins", "Inter", ui-sans-serif, system-ui, sans-serif;
   --color-background: rgb(10 10 10);
   --color-foreground: rgb(255 255 255);
   --color-accent: rgb(167 139 250);
@@ -17,16 +19,39 @@
     @apply border-border;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-background text-foreground;
-    cursor: none;
-    /* Performance optimizations */
+    @apply bg-background text-foreground font-sans;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
-  /* Optimize animations for performance */
+  /* Native cursor is hidden only while the custom cursor is active (fine pointers) */
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+  html.has-custom-cursor input,
+  html.has-custom-cursor textarea {
+    cursor: text !important;
+  }
+
+  ::selection {
+    background: rgb(167 139 250 / 0.35);
+    color: white;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(167 139 250 / 0.8);
+    outline-offset: 3px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -34,6 +59,7 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 
@@ -45,4 +71,58 @@
   h6 {
     @apply text-balance;
   }
+}
+
+/* ---------- Background particles (pure CSS, compositor-only) ---------- */
+@keyframes drift-x {
+  from { transform: translate3d(-10vw, 0, 0); }
+  to { transform: translate3d(110vw, 0, 0); }
+}
+@keyframes drift-y {
+  from { transform: translate3d(0, -10vh, 0); }
+  to { transform: translate3d(0, 110vh, 0); }
+}
+@keyframes drift-diag {
+  from { transform: translate3d(-10vw, -10vh, 0); }
+  to { transform: translate3d(110vw, 110vh, 0); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.7; }
+}
+
+.particle-track {
+  position: absolute;
+  will-change: transform;
+}
+.particle {
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0.25) 35%, rgb(255 255 255 / 0) 70%);
+  animation: twinkle var(--twinkle) ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* ---------- Hero name stroke ---------- */
+@keyframes name-draw {
+  to { stroke-dashoffset: 0; }
+}
+.name-draw {
+  stroke-dasharray: 1800;
+  stroke-dashoffset: 1800;
+}
+.name-draw.is-ready {
+  animation: name-draw 2.2s ease-in-out forwards;
+}
+
+/* ---------- Loader ---------- */
+@keyframes loader-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes loader-wave {
+  0% { transform: scale(0.1); opacity: 0.55; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@keyframes loader-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.7); opacity: 1; }
 }

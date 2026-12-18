@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
 import { Analytics } from "@vercel/analytics/react";
 import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/sections/hero";
@@ -15,16 +17,20 @@ import { CrackEffect } from "@/components/ui/crack-effect";
 const SHOW_PROJECTS = false;
 
 export default function App() {
+  const [introReady, setIntroReady] = useState(false);
+
   return (
+    <LazyMotion features={domAnimation} strict>
+    <MotionConfig reducedMotion="user">
     <div className="flex min-h-screen bg-background text-foreground relative">
       <CustomCursor />
       <CrackEffect />
       <AnimatedAsteroids />
-      <LoadingScreen />
+      <LoadingScreen onDone={() => setIntroReady(true)} />
       <Navbar />
-      <main className="flex-1 w-full overflow-x-hidden relative z-10">
+      <main className="flex-1 w-full min-w-0 overflow-x-clip relative z-10 md:pr-20">
         <section id="hero">
-          <Hero />
+          <Hero ready={introReady} />
         </section>
         {SHOW_PROJECTS && (
           <section id="projects">
@@ -46,5 +52,7 @@ export default function App() {
       </main>
       <Analytics />
     </div>
+    </MotionConfig>
+    </LazyMotion>
   );
 }

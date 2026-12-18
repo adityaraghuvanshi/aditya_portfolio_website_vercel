@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 
 interface Crack {
@@ -119,7 +119,8 @@ export function CrackEffect() {
         target.tagName === "BUTTON" ||
         target.closest("a") ||
         target.closest("button") ||
-        target.closest("[role='button']")
+        target.closest("[role='button']") ||
+        target.closest("input, textarea, select, label, form")
       ) {
         return;
       }
@@ -131,7 +132,7 @@ export function CrackEffect() {
         paths: generateCrackPaths(e.clientX, e.clientY),
       };
 
-      setCracks((prev) => [...prev, newCrack]);
+      setCracks((prev) => [...prev.slice(-3), newCrack]);
 
       // Remove crack after 3.5 seconds
       setTimeout(() => {
@@ -150,7 +151,7 @@ export function CrackEffect() {
     <div className="fixed inset-0 pointer-events-none z-[9997]">
       <AnimatePresence>
         {cracks.map((crack) => (
-          <motion.div
+          <m.div
             key={crack.id}
             className="absolute"
             style={{
@@ -175,7 +176,7 @@ export function CrackEffect() {
               }}
             >
               {crack.paths.map((path, index) => (
-                <motion.path
+                <m.path
                   key={index}
                   d={path}
                   fill="none"
@@ -212,7 +213,7 @@ export function CrackEffect() {
                 />
               ))}
             </svg>
-          </motion.div>
+          </m.div>
         ))}
       </AnimatePresence>
     </div>

@@ -1,257 +1,153 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { motion } from "framer-motion";
-import { usePerformance } from "@/hooks/use-performance";
+import { useEffect, useRef, useState } from "react";
+import { m, useMotionValue, useSpring } from "framer-motion";
+
+const INTERACTIVE = "a, button, [role='button'], input, textarea, select, label";
+
+function useFinePointer() {
+  const [fine, setFine] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const update = () => setFine(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return fine;
+}
 
 export function CustomCursor() {
-    const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-    const [trail, setTrail] = useState<Array<{ x: number; y: number; id: number }>>([]);
-    const [isHovering, setIsHovering] = useState(false);
-    const [dotOffset, setDotOffset] = useState({ x: 0, y: 0 });
-    const { trailLength, useBlur } = usePerformance();
-    const rafRef = useRef<number | null>(null);
+  const enabled = useFinePointer();
+  if (!enabled) return null;
+  return <CursorLayer />;
+}
 
-    useEffect(() => {
-        let trailId = 0;
-        const maxTrailLength = trailLength;
-        let lastX = 0;
-        let lastY = 0;
-        let lastUpdateTime = Date.now();
-        let returnToCenterInterval: number | null = null;
-        const minDistance = 1; // Very sensitive - update even on tiny movements
-        let pendingUpdate = false;
+function CursorLayer() {
+  const x = useMotionValue(-100);
+  const y = useMotionValue(-100);
+  // The ring trails slightly behind the pointer for a fluid feel; the dot is exact.
+  const ringX = useSpring(x, { stiffness: 700, damping: 45, mass: 0.4 });
+  const ringY = useSpring(y, { stiffness: 700, damping: 45, mass: 0.4 });
+  const [hovering, setHovering] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
-        const updateMousePosition = (e: MouseEvent) => {
-            if (pendingUpdate) return;
-            pendingUpdate = true;
+  useEffect(() => {
+    document.documentElement.classList.add("has-custom-cursor");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-            requestAnimationFrame(() => {
-                const distance = Math.sqrt(
-                    Math.pow(e.clientX - lastX, 2) + Math.pow(e.clientY - lastY, 2)
-                );
+    const canvas = canvasRef.current!;
+    const ctx = canvas.getContext("2d")!;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => {
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
 
-                // Only update if moved enough (very sensitive threshold)
-                if (distance >= minDistance) {
-                    setMousePosition({ x: e.clientX, y: e.clientY });
+    const MAX = 22;
+    const points: { x: number; y: number; life: number }[] = [];
+    let raf = 0;
+    let hoverState = false;
+    let shown = false;
 
-                    // Calculate movement direction and velocity
-                    const now = Date.now();
-                    const deltaX = e.clientX - lastX;
-                    const deltaY = e.clientY - lastY;
-                    const velocity = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+    const draw = () => {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (let i = points.length - 1; i >= 0; i--) {
+        const p = points[i];
+        p.life -= 0.045;
+        if (p.life <= 0) {
+          points.splice(i, 1);
+          continue;
+        }
+        const r = 0.8 + p.life * 2.6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(196, 181, 253, ${p.life * 0.45})`;
+        ctx.fill();
+      }
+      raf = points.length ? requestAnimationFrame(draw) : 0;
+    };
 
-                    // Normalize direction and scale by velocity (with max limit)
-                    const maxOffset = 8; // Maximum offset distance
-                    const speedFactor = Math.min(velocity / 15, 1); // Normalize speed
-                    const offsetDistance = speedFactor * maxOffset;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      x.set(e.clientX);
+      y.set(e.clientY);
+      if (!shown) {
+        shown = true;
+        setVisible(true);
+      }
+      if (!reduceMotion) {
+        points.unshift({ x: e.clientX, y: e.clientY, life: 1 });
+        if (points.length > MAX) points.length = MAX;
+        if (!raf) raf = requestAnimationFrame(draw);
+      }
+    };
 
-                    if (velocity > 0.3) {
-                        const angle = Math.atan2(deltaY, deltaX);
-                        const offsetX = Math.cos(angle) * offsetDistance;
-                        const offsetY = Math.sin(angle) * offsetDistance;
-                        setDotOffset({ x: offsetX, y: offsetY });
+    const onOver = (e: PointerEvent) => {
+      const next = !!(e.target as HTMLElement | null)?.closest?.(INTERACTIVE);
+      if (next !== hoverState) {
+        hoverState = next;
+        setHovering(next);
+      }
+    };
 
-                        // Clear return to center interval if moving
-                        if (returnToCenterInterval) {
-                            window.clearInterval(returnToCenterInterval);
-                            returnToCenterInterval = null;
-                        }
-                    }
+    const onLeave = () => {
+      shown = false;
+      setVisible(false);
+    };
 
-                    lastX = e.clientX;
-                    lastY = e.clientY;
-                    lastUpdateTime = now;
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerover", onOver, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    window.addEventListener("resize", resize);
 
-                    // Add new point to trail with very sensitive tracking
-                    setTrail((prev) => {
-                        const newTrail = [
-                            { x: e.clientX, y: e.clientY, id: trailId++ },
-                            ...prev,
-                        ].slice(0, maxTrailLength);
-                        return newTrail;
-                    });
-                }
-                pendingUpdate = false;
-            });
-        };
+    return () => {
+      document.documentElement.classList.remove("has-custom-cursor");
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerover", onOver);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("resize", resize);
+      cancelAnimationFrame(raf);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-        // Return dot to center when mouse stops moving
-        const startReturnToCenter = () => {
-            if (returnToCenterInterval) return;
+  return (
+    <>
+      <canvas ref={canvasRef} aria-hidden="true" className="fixed inset-0 w-full h-full pointer-events-none z-[9998]" />
 
-            returnToCenterInterval = window.setInterval(() => {
-                setDotOffset((prev) => {
-                    const distance = Math.sqrt(prev.x * prev.x + prev.y * prev.y);
-                    if (distance < 0.1) {
-                        if (returnToCenterInterval) {
-                            window.clearInterval(returnToCenterInterval);
-                            returnToCenterInterval = null;
-                        }
-                        return { x: 0, y: 0 };
-                    }
-                    return {
-                        x: prev.x * 0.85,
-                        y: prev.y * 0.85,
-                    };
-                });
-            }, 16); // ~60fps
-        };
+      <m.div
+        aria-hidden="true"
+        className="fixed left-0 top-0 pointer-events-none z-[9999]"
+        style={{ x: ringX, y: ringY, opacity: visible ? 1 : 0 }}
+      >
+        <m.div
+          className="-translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full border-[1.5px] border-white/60"
+          style={{ boxShadow: "0 0 18px rgba(167, 139, 250, 0.35), inset 0 0 8px rgba(255, 255, 255, 0.15)" }}
+          animate={{
+            scale: hovering ? 1.6 : 1,
+            borderColor: hovering ? "rgba(167, 139, 250, 0.9)" : "rgba(255, 255, 255, 0.6)",
+            backgroundColor: hovering ? "rgba(167, 139, 250, 0.08)" : "rgba(167, 139, 250, 0)",
+          }}
+          transition={{ type: "spring", stiffness: 400, damping: 30 }}
+        />
+      </m.div>
 
-        // Check for mouse inactivity
-        let inactivityTimer: number;
-        const resetInactivityTimer = () => {
-            window.clearTimeout(inactivityTimer);
-            inactivityTimer = window.setTimeout(() => {
-                startReturnToCenter();
-            }, 100); // Start returning after 100ms of no movement
-        };
-
-        const handleMouseEnter = () => setIsHovering(true);
-        const handleMouseLeave = () => setIsHovering(false);
-
-        // Check for interactive elements
-        const handleMouseOver = (e: MouseEvent) => {
-            const target = e.target as HTMLElement;
-            if (
-                target.tagName === "A" ||
-                target.tagName === "BUTTON" ||
-                target.closest("a") ||
-                target.closest("button") ||
-                target.style.cursor === "pointer"
-            ) {
-                setIsHovering(true);
-            } else {
-                setIsHovering(false);
-            }
-        };
-
-        const handleMouseMove = (e: MouseEvent) => {
-            updateMousePosition(e);
-            resetInactivityTimer();
-        };
-
-        window.addEventListener("mousemove", handleMouseMove);
-        window.addEventListener("mouseover", handleMouseOver);
-        document.addEventListener("mouseenter", handleMouseEnter);
-        document.addEventListener("mouseleave", handleMouseLeave);
-
-        return () => {
-            window.removeEventListener("mousemove", handleMouseMove);
-            window.removeEventListener("mouseover", handleMouseOver);
-            document.removeEventListener("mouseenter", handleMouseEnter);
-            document.removeEventListener("mouseleave", handleMouseLeave);
-            window.clearTimeout(inactivityTimer);
-            if (returnToCenterInterval) {
-                window.clearInterval(returnToCenterInterval);
-            }
-            if (rafRef.current) {
-                cancelAnimationFrame(rafRef.current);
-            }
-        };
-    }, [trailLength, useBlur]);
-
-    return (
-        <>
-            {/* Cursor trail - very sensitive with smooth fade */}
-            {trail.map((point, index) => {
-                const size = Math.max(6 - index * 0.12, 1.5);
-                const opacity = Math.max(0.5 - index * 0.016, 0.08);
-                const blur = useBlur ? Math.min(index * 0.5, 3) : 0;
-
-                return (
-                    <motion.div
-                        key={point.id}
-                        className="fixed pointer-events-none z-[9998] rounded-full bg-white/40"
-                        style={{
-                            left: point.x,
-                            top: point.y,
-                            width: `${size}px`,
-                            height: `${size}px`,
-                            transform: "translate(-50%, -50%) translateZ(0)",
-                            opacity,
-                            filter: useBlur ? `blur(${blur}px)` : "none",
-                            boxShadow: `0 0 ${size * 1.5}px rgba(255, 255, 255, 0.4), 0 0 ${size * 3}px rgba(255, 255, 255, 0.2)`,
-                            willChange: "transform, opacity",
-                        }}
-                        initial={{ scale: 0, opacity: 0 }}
-                        animate={{ scale: 1, opacity }}
-                        transition={{
-                            duration: 0.05,
-                            ease: "easeOut",
-                        }}
-                    />
-                );
-            })}
-
-            {/* Main cursor */}
-            <motion.div
-                className="fixed pointer-events-none z-[9999]"
-                style={{
-                    left: mousePosition.x,
-                    top: mousePosition.y,
-                    transform: "translate(-50%, -50%) translateZ(0)",
-                    willChange: "transform",
-                }}
-                animate={{
-                    scale: isHovering ? 1.5 : 1,
-                }}
-                transition={{
-                    type: "spring",
-                    stiffness: 500,
-                    damping: 28,
-                }}
-            >
-                {/* Outer glow ring */}
-                <motion.div
-                    className="w-6 h-6 rounded-full border-2 border-white/60"
-                    animate={{
-                        scale: isHovering ? 1.3 : 1,
-                        opacity: isHovering ? 0.8 : 0.6,
-                    }}
-                    transition={{
-                        type: "spring",
-                        stiffness: 500,
-                        damping: 28,
-                    }}
-                    style={{
-                        boxShadow: "0 0 20px rgba(255, 255, 255, 0.4), inset 0 0 10px rgba(255, 255, 255, 0.2)",
-                    }}
-                />
-
-                {/* Inner dot - moves in direction of mouse movement */}
-                <motion.div
-                    className="absolute top-1/2 left-1/2 w-2 h-2 rounded-full bg-white"
-                    style={{
-                        transform: "translate(-50%, -50%)",
-                        boxShadow: "0 0 10px rgba(255, 255, 255, 0.8)",
-                    }}
-                    animate={{
-                        scale: isHovering ? 1.2 : 1,
-                        x: dotOffset.x,
-                        y: dotOffset.y,
-                    }}
-                    transition={{
-                        scale: {
-                            type: "spring",
-                            stiffness: 500,
-                            damping: 28,
-                        },
-                        x: {
-                            type: "spring",
-                            stiffness: 400,
-                            damping: 30,
-                            mass: 0.5,
-                        },
-                        y: {
-                            type: "spring",
-                            stiffness: 400,
-                            damping: 30,
-                            mass: 0.5,
-                        },
-                    }}
-                />
-            </motion.div>
-        </>
-    );
+      <m.div
+        aria-hidden="true"
+        className="fixed left-0 top-0 pointer-events-none z-[9999]"
+        style={{ x, y, opacity: visible ? 1 : 0 }}
+      >
+        <m.div
+          className="-translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white"
+          style={{ boxShadow: "0 0 8px rgba(255, 255, 255, 0.8)" }}
+          animate={{ scale: hovering ? 0 : 1 }}
+          transition={{ duration: 0.15 }}
+        />
+      </m.div>
+    </>
+  );
 }

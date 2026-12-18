@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Mail, Linkedin, Github, Twitter, ExternalLink, Send, MessageCircle, AlertCircle, CheckCircle2 } from "lucide-react";
 import { SectionTitle } from "@/components/ui/section-title";
 import { useState } from "react";
@@ -184,28 +184,28 @@ export function Contact() {
   };
 
   return (
-    <section className="relative py-20 md:py-32 px-4 md:px-8 bg-secondary/10">
+    <section className="relative py-20 md:py-28 px-5 sm:px-6 md:px-10">
       <div className="max-w-6xl mx-auto">
         <SectionTitle title="Let's Connect" subtitle="I'm always open to interesting conversations and opportunities" />
 
-        <div className="grid md:grid-cols-2 gap-12 mt-16">
+        <div className="grid md:grid-cols-2 gap-12 md:gap-10 lg:gap-16">
           {/* Contact Me Section */}
-          <motion.div
+          <m.div
             initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             className="space-y-6"
           >
-            <h3 className="text-2xl font-bold mb-8">Contact me</h3>
+            <h3 className="text-xl md:text-2xl font-bold">Contact me</h3>
 
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1 -mx-3">
               {contactMethods.map((method, index) => {
                 const hasOnClick = 'onClick' in method && method.onClick;
                 const isMailto = method.href?.startsWith('mailto:');
 
                 if (hasOnClick) {
                   return (
-                    <motion.button
+                    <m.button
                       key={index}
                       onClick={method.onClick}
                       type="button"
@@ -213,25 +213,25 @@ export function Contact() {
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true }}
                       transition={{ delay: index * 0.1 }}
-                      whileHover={{ x: 8 }}
-                      className="group w-full flex items-start gap-4 p-4 rounded-lg hover:bg-secondary/20 transition-all duration-300 text-left"
+                      whileHover={{ x: 4 }}
+                      className="group w-full flex items-center gap-4 p-3 rounded-xl hover:bg-secondary/30 transition-colors duration-300 text-left"
                     >
-                      <div className="p-3 rounded-lg bg-accent/10 group-hover:bg-accent/20 transition-colors">
-                        <method.icon className="w-6 h-6 text-accent" />
+                      <div className="flex items-center justify-center w-12 h-12 shrink-0 rounded-xl bg-accent/10 border border-accent/20 group-hover:bg-accent/20 transition-colors">
+                        <method.icon className="w-5 h-5 text-accent" aria-hidden="true" />
                       </div>
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <p className="font-semibold text-foreground">{method.label}</p>
-                        <p className="text-sm text-muted-foreground group-hover:text-foreground transition-colors flex items-center gap-2">
+                        <p className="text-sm text-muted-foreground group-hover:text-foreground transition-colors flex items-center gap-2 truncate">
                           {method.value}
                           <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </p>
                       </div>
-                    </motion.button>
+                    </m.button>
                   );
                 }
 
                 return (
-                  <motion.a
+                  <m.a
                     key={index}
                     href={method.href}
                     target={isMailto ? undefined : "_blank"}
@@ -240,26 +240,26 @@ export function Contact() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: index * 0.1 }}
-                    whileHover={{ x: 8 }}
-                    className="group w-full flex items-start gap-4 p-4 rounded-lg hover:bg-secondary/20 transition-all duration-300 text-left"
+                    whileHover={{ x: 4 }}
+                    className="group w-full flex items-center gap-4 p-3 rounded-xl hover:bg-secondary/30 transition-colors duration-300 text-left"
                   >
-                    <div className="p-3 rounded-lg bg-accent/10 group-hover:bg-accent/20 transition-colors">
-                      <method.icon className="w-6 h-6 text-accent" />
+                    <div className="flex items-center justify-center w-12 h-12 shrink-0 rounded-xl bg-accent/10 border border-accent/20 group-hover:bg-accent/20 transition-colors">
+                      <method.icon className="w-5 h-5 text-accent" aria-hidden="true" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <p className="font-semibold text-foreground">{method.label}</p>
-                      <p className="text-sm text-muted-foreground group-hover:text-foreground transition-colors flex items-center gap-2">
+                      <p className="text-sm text-muted-foreground group-hover:text-foreground transition-colors flex items-center gap-2 truncate">
                         {method.value}
                         <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                       </p>
                     </div>
-                  </motion.a>
+                  </m.a>
                 );
               })}
             </div>
 
-            <div className="mt-12 p-6 rounded-xl border border-secondary/50 bg-background/50 backdrop-blur-sm">
-              <h4 className="font-semibold mb-4">Response Time</h4>
+            <div className="mt-6 p-5 md:p-6 rounded-2xl border border-secondary bg-secondary/20">
+              <h4 className="font-semibold mb-2">Response Time</h4>
               <p className="text-sm text-muted-foreground mb-4">
                 I typically respond within 24 hours. Let me know how I can help!
               </p>
@@ -268,28 +268,28 @@ export function Contact() {
                 <span className="text-xs text-muted-foreground">Available for new projects</span>
               </div>
             </div>
-          </motion.div>
+          </m.div>
 
           {/* Get in Touch Form Section */}
-          <motion.form
+          <m.form
             onSubmit={handleSubmit}
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             className="space-y-6"
           >
-            <h3 className="text-2xl font-bold mb-8">Get in touch</h3>
+            <h3 className="text-xl md:text-2xl font-bold">Get in touch</h3>
 
             {/* Error Messages */}
             {errors.length > 0 && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="p-4 rounded-lg bg-red-500/10 border border-red-500/30"
               >
                 <div className="flex items-start gap-3">
                   <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-red-500 mb-2">Please fix the following errors:</h4>
                     <ul className="list-disc list-inside space-y-1 text-sm text-red-400">
                       {errors.map((error, index) => (
@@ -298,12 +298,12 @@ export function Contact() {
                     </ul>
                   </div>
                 </div>
-              </motion.div>
+              </m.div>
             )}
 
             {/* Success Message */}
             {submitSuccess && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="p-4 rounded-lg bg-green-500/10 border border-green-500/30"
@@ -314,7 +314,7 @@ export function Contact() {
                     Message prepared! WhatsApp should open shortly.
                   </p>
                 </div>
-              </motion.div>
+              </m.div>
             )}
 
 
@@ -331,10 +331,10 @@ export function Contact() {
                   onChange={handleChange}
                   required
                   maxLength={RATE_LIMIT_CONFIG.maxNameLength}
-                  className="w-full px-4 py-3 rounded-lg bg-secondary/30 border border-secondary/50 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all text-foreground placeholder:text-muted-foreground"
+                  className="w-full px-4 py-3 rounded-xl bg-secondary/30 border border-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all text-foreground placeholder:text-muted-foreground"
                   placeholder="Your name"
                 />
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-1.5 text-right tabular-nums">
                   {formState.name.length}/{RATE_LIMIT_CONFIG.maxNameLength} characters
                 </p>
               </div>
@@ -350,11 +350,11 @@ export function Contact() {
                   value={formState.email}
                   onChange={handleChange}
                   maxLength={RATE_LIMIT_CONFIG.maxEmailLength}
-                  className="w-full px-4 py-3 rounded-lg bg-secondary/30 border border-secondary/50 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all text-foreground placeholder:text-muted-foreground"
+                  className="w-full px-4 py-3 rounded-xl bg-secondary/30 border border-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all text-foreground placeholder:text-muted-foreground"
                   placeholder="your.email@example.com"
                 />
                 {formState.email && (
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-1.5 text-right tabular-nums">
                     {formState.email.length}/{RATE_LIMIT_CONFIG.maxEmailLength} characters
                   </p>
                 )}
@@ -372,10 +372,10 @@ export function Contact() {
                   required
                   rows={6}
                   maxLength={RATE_LIMIT_CONFIG.maxMessageLength}
-                  className="w-full px-4 py-3 rounded-lg bg-secondary/30 border border-secondary/50 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all resize-none text-foreground placeholder:text-muted-foreground"
+                  className="w-full px-4 py-3 rounded-xl bg-secondary/30 border border-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all resize-none text-foreground placeholder:text-muted-foreground"
                   placeholder="Your message here..."
                 />
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-1.5 text-right tabular-nums">
                   {formState.message.length}/{RATE_LIMIT_CONFIG.maxMessageLength} characters
                 </p>
               </div>
@@ -394,12 +394,12 @@ export function Contact() {
                 />
               </div>
 
-              <motion.button
+              <m.button
                 type="submit"
                 disabled={isSubmitting || remaining === 0}
                 whileHover={!isSubmitting && remaining > 0 ? { scale: 1.02 } : {}}
                 whileTap={!isSubmitting && remaining > 0 ? { scale: 0.98 } : {}}
-                className={`w-full px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all ${isSubmitting || remaining === 0
+                className={`w-full h-13 px-6 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all ${isSubmitting || remaining === 0
                   ? "bg-secondary/50 text-muted-foreground cursor-not-allowed"
                   : "bg-accent text-accent-foreground hover:shadow-lg hover:shadow-accent/50"
                   }`}
@@ -415,13 +415,13 @@ export function Contact() {
                     Send via WhatsApp
                   </>
                 )}
-              </motion.button>
+              </m.button>
             </div>
 
             <p className="text-xs text-muted-foreground text-center">
               Clicking "Send via WhatsApp" will open WhatsApp with your message
             </p>
-          </motion.form>
+          </m.form>
         </div>
       </div>
     </section>

@@ -1,6 +1,6 @@
 "use client"
 
-import { motion } from "framer-motion"
+import { m } from "framer-motion"
 import { ExternalLink, Github } from "lucide-react"
 import { SectionTitle } from "@/components/ui/section-title"
 
@@ -54,7 +54,7 @@ export function Projects() {
       <div className="max-w-6xl mx-auto">
         <SectionTitle title="Featured Projects" subtitle="Showcasing my best work and creative solutions" />
 
-        <motion.div
+        <m.div
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
@@ -62,14 +62,14 @@ export function Projects() {
           className="grid md:grid-cols-2 gap-6 md:gap-8 mt-12"
         >
           {projects.map((project, index) => (
-            <motion.div key={index} variants={itemVariants} whileHover={{ y: -8 }} className="group relative">
+            <m.div key={index} variants={itemVariants} whileHover={{ y: -8 }} className="group relative">
               <div className="absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-100 rounded-xl transition-opacity duration-300 -z-10" />
 
               <div
                 className={`relative overflow-hidden rounded-xl border border-secondary/50 hover:border-accent/50 bg-secondary/20 backdrop-blur-sm transition-all duration-300 hover:bg-secondary/30 h-full flex flex-col`}
               >
                 <div className={`relative h-48 md:h-56 overflow-hidden bg-gradient-to-br ${project.color}`}>
-                  <motion.img
+                  <m.img
                     src={project.image}
                     alt={project.title}
                     className="w-full h-full object-cover"
@@ -85,18 +85,18 @@ export function Projects() {
 
                   <div className="flex flex-wrap gap-2 mb-4">
                     {project.tech.map((tech, i) => (
-                      <motion.span
+                      <m.span
                         key={i}
                         whileHover={{ scale: 1.05 }}
                         className="px-3 py-1 text-xs rounded-full bg-accent/10 text-accent border border-accent/30 font-medium"
                       >
                         {tech}
-                      </motion.span>
+                      </m.span>
                     ))}
                   </div>
 
                   <div className="flex gap-3">
-                    <motion.a
+                    <m.a
                       href={project.links.github}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -106,8 +106,8 @@ export function Projects() {
                     >
                       <Github className="w-4 h-4" />
                       Code
-                    </motion.a>
-                    <motion.a
+                    </m.a>
+                    <m.a
                       href={project.links.live}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -117,13 +117,13 @@ export function Projects() {
                     >
                       Live
                       <ExternalLink className="w-4 h-4" />
-                    </motion.a>
+                    </m.a>
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           ))}
-        </motion.div>
+        </m.div>
       </div>
     </section>
   )
