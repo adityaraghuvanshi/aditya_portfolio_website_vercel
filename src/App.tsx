@@ -1,58 +1,53 @@
-import { useState } from "react";
-import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
-import { Analytics } from "@vercel/analytics/react";
-import { Navbar } from "@/components/navbar";
+import { startTransition, useEffect, useState } from "react";
 import { Hero } from "@/components/sections/hero";
-import { Projects } from "@/components/sections/projects";
-import { Skills } from "@/components/sections/skills";
-import { Experience } from "@/components/sections/experience";
-import { OtherProjects } from "@/components/sections/other-projects";
-import { Contact } from "@/components/sections/contact";
 import { LoadingScreen } from "@/components/ui/loading-screen";
-import { AnimatedAsteroids } from "@/components/ui/animated-asteroids";
 import { CustomCursor } from "@/components/ui/custom-cursor";
-import { CrackEffect } from "@/components/ui/crack-effect";
 
-// Toggle to show/hide Projects section
-const SHOW_PROJECTS = false;
+type Rest = typeof import("./app-rest");
+
+// The rest of the site downloads as soon as the reveal starts (the hero's assets are in by then) and renders once
+// the loader is gone, so slow connections don't wait for it after the animation.
+let restModule: Promise<Rest> | null = null;
+const fetchRest = () => (restModule ??= import("./app-rest"));
 
 export default function App() {
   const [introReady, setIntroReady] = useState(false);
+  const [loaderGone, setLoaderGone] = useState(false);
+  const [rest, setRest] = useState<Rest | null>(null);
+
+  // Render the rest once the reveal has finished, on an idle moment, so it never stalls the circle on slow phones.
+  useEffect(() => {
+    if (!loaderGone) return;
+    let alive = true;
+    // rendered as a transition so React time-slices the work instead of one long task
+    const load = () => fetchRest().then((mod) => alive && startTransition(() => setRest(mod)));
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(load, { timeout: 600 })
+      : window.setTimeout(load, 120);
+    return () => {
+      alive = false;
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, [loaderGone]);
 
   return (
-    <LazyMotion features={domAnimation} strict>
-    <MotionConfig reducedMotion="user">
     <div className="flex min-h-screen bg-background text-foreground relative">
       <CustomCursor />
-      <CrackEffect />
-      <AnimatedAsteroids />
-      <LoadingScreen onDone={() => setIntroReady(true)} />
-      <Navbar />
+      <LoadingScreen
+        onDone={() => {
+          setIntroReady(true);
+          fetchRest();
+        }}
+        onGone={() => setLoaderGone(true)}
+      />
+      {rest && <rest.Chrome />}
       <main className="flex-1 w-full min-w-0 overflow-x-clip relative z-10 md:pr-20">
-        <section id="hero">
+        <section id="hero" aria-label="Introduction">
           <Hero ready={introReady} />
         </section>
-        {SHOW_PROJECTS && (
-          <section id="projects">
-            <Projects />
-          </section>
-        )}
-        <section id="skills">
-          <Skills />
-        </section>
-        <section id="experience">
-          <Experience />
-        </section>
-        <section id="other-projects">
-          <OtherProjects />
-        </section>
-        <section id="contact">
-          <Contact />
-        </section>
+        {rest && <rest.Sections />}
       </main>
-      <Analytics />
     </div>
-    </MotionConfig>
-    </LazyMotion>
   );
 }

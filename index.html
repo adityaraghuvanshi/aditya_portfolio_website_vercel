@@ -2,36 +2,106 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#a78bfa" />
-    <title>Aditya's Portfolio Website</title>
-    <link rel="canonical" href="https://adityaraghuvanshi.com/" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800&display=swap"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Loader styles inline: it paints from the HTML alone, before the main stylesheet. Allowed by its sha256 in the
+         CSP (vercel.json); the build fails if the two ever disagree (see vite.config.ts). -->
+    <style>html,body{margin:0;background:#000}@font-face{font-family:"Space Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/space-mono-latin-400-normal.woff2") format("woff2");}.ld-line{position:absolute;top:50%;width:30vw;height:2px;margin-top:-1px;will-change:transform,opacity}.ld-line--left{left:0;background:linear-gradient(90deg,rgb(255 255 255 / 0) 0%,rgb(255 255 255 / 0.9) 70%,#fff 100%);box-shadow:8px 0 18px -2px rgb(255 255 255 / 0.55);animation:ld-left 1.6s both}.ld-line--right{right:0;background:linear-gradient(270deg,rgb(255 255 255 / 0) 0%,rgb(255 255 255 / 0.9) 70%,#fff 100%);box-shadow:-8px 0 18px -2px rgb(255 255 255 / 0.55);animation:ld-right 1.6s both}@keyframes ld-left{0%{transform:translate3d(-30vw,0,0);opacity:1;animation-timing-function:cubic-bezier(0.6,0,0.9,0.35)}40%{transform:translate3d(20vw,0,0);opacity:1;animation-timing-function:cubic-bezier(0.12,0.8,0.25,1)}100%{transform:translate3d(-6vw,0,0);opacity:0}}@keyframes ld-right{0%{transform:translate3d(30vw,0,0);opacity:1;animation-timing-function:cubic-bezier(0.6,0,0.9,0.35)}40%{transform:translate3d(-20vw,0,0);opacity:1;animation-timing-function:cubic-bezier(0.12,0.8,0.25,1)}100%{transform:translate3d(6vw,0,0);opacity:0}}.ld-flash{position:absolute;top:50%;left:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:9999px;background:radial-gradient(circle,#fff 0%,rgb(255 255 255 / 0.6) 30%,rgb(232 22 38 / 0.35) 55%,rgb(232 22 38 / 0) 72%);opacity:0;animation:ld-flash 0.75s 0.6s cubic-bezier(0.2,0.8,0.2,1) both}@keyframes ld-flash{0%{transform:scale(0.2);opacity:0}12%{transform:scale(1.6);opacity:1}100%{transform:scale(9);opacity:0}}.ld-streak{position:absolute;top:50%;left:50%;width:60vw;height:1px;margin-left:-30vw;background:linear-gradient(90deg,rgb(255 255 255 / 0),rgb(255 255 255 / 0.9) 50%,rgb(255 255 255 / 0));opacity:0;animation:ld-streak 0.7s 0.62s cubic-bezier(0.16,1,0.3,1) both}@keyframes ld-streak{0%{transform:scaleX(0);opacity:0.9}100%{transform:scaleX(1);opacity:0}}@property --ld-r{syntax:"<length>";inherits:true;initial-value:0px}.ld-root{position:fixed;inset:0;z-index:10000;overflow:hidden;background:#000;-webkit-mask-image:radial-gradient(circle at 50% 50%,transparent var(--ld-r),#000 calc(var(--ld-r) + 1px));mask-image:radial-gradient(circle at 50% 50%,transparent var(--ld-r),#000 calc(var(--ld-r) + 1px))}.ld-root[data-phase="reveal"]{animation:ld-reveal 1s cubic-bezier(0.76,0,0.18,1) forwards}@keyframes ld-reveal{from{--ld-r:0px}to{--ld-r:74vmax}}.ld-ring{position:absolute;left:50%;top:50%;width:calc(var(--ld-r) * 2 + 4px);height:calc(var(--ld-r) * 2 + 4px);transform:translate(-50%,-50%);border-radius:9999px;border:1.5px solid rgb(255 255 255 / 0.9);box-shadow:0 0 28px 2px rgb(232 22 38 / 0.55);opacity:0;pointer-events:none}.ld-root[data-phase="reveal"] .ld-ring{animation:ld-ring 1s linear forwards}@keyframes ld-ring{0%{opacity:0}8%{opacity:1}65%{opacity:0.8}100%{opacity:0}}.ld-root[data-phase="reveal"] .ld-terminal{animation:ld-out 0.35s ease forwards}@keyframes ld-out{to{opacity:0}}.ld-terminal{position:absolute;left:50%;bottom:12svh;translate:-50% 0;margin:0;white-space:nowrap;font:400 0.6875rem/1.5 "Space Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0.22em;text-transform:uppercase;text-align:center;color:rgb(255 255 255 / 0.9)}@media (min-width:640px){.ld-terminal{font-size:0.75rem}}@media (min-width:768px){.ld-terminal{font-size:0.875rem}}.ld-prompt{margin-right:0.5rem;color:#e81626}.ld-cursor{display:inline-block;width:0.55em;height:1em;margin-left:0.25rem;vertical-align:-0.15em;background:rgb(255 255 255 / 0.9);animation:ld-blink 1s steps(1) infinite}.ld-root[data-phase="reveal"] .ld-dots{display:none}.noscript-msg{position:fixed;inset:0;z-index:10001;margin:0;padding:2rem;background:#000;color:#fff;font:500 1rem/1.6 system-ui,sans-serif}@keyframes ld-dots{0%{width:0ch}100%{width:3ch}}.ld-dots{display:inline-block;overflow:hidden;vertical-align:bottom;width:3ch;animation:ld-dots 1.2s steps(4,jump-none) infinite}@keyframes ld-blink{50%{opacity:0}}@media (prefers-reduced-motion:reduce){.ld-line,.ld-flash,.ld-streak{animation:none!important;opacity:0}.ld-dots,.ld-cursor{animation:none!important}}</style>
+    <title>Aditya Raghuvanshi | AI Native Product Engineer &amp; Full Stack Developer</title>
     <meta
       name="description"
-      content="Professional portfolio showcasing 3.5 years of full-stack development experience with React, Node.js, and modern web technologies."
+      content="Aditya Raghuvanshi is an AI native product engineer who builds products end to end: product strategy, system design, full stack development, AI agents and cloud infrastructure for business."
     />
-    
-    <!-- Security Headers -->
-    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <meta http-equiv="X-XSS-Protection" content="1; mode=block" />
-    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
-    <meta http-equiv="Permissions-Policy" content="geolocation=(), microphone=(), camera=()" />
-    
-    <!-- Content Security Policy -->
+    <meta name="author" content="Aditya Raghuvanshi" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="canonical" href="https://adityaraghuvanshi.com/" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Open Graph / social cards -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Aditya Raghuvanshi" />
+    <meta property="og:url" content="https://adityaraghuvanshi.com/" />
+    <meta property="og:title" content="Aditya Raghuvanshi | AI Native Product Engineer" />
     <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://wa.me https://*.vercel.live; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';"
+      property="og:description"
+      content="I build AI native products end to end: product, system design, full stack, AI agents and cloud infrastructure."
     />
+    <meta property="og:image" content="https://adityaraghuvanshi.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Aditya Raghuvanshi, AI Native Product Engineer" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@adityaraghuv" />
+    <meta name="twitter:title" content="Aditya Raghuvanshi | AI Native Product Engineer" />
+    <meta
+      name="twitter:description"
+      content="I build AI native products end to end: product, system design, full stack, AI agents and cloud infrastructure."
+    />
+    <meta name="twitter:image" content="https://adityaraghuvanshi.com/og-image.jpg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Aditya Raghuvanshi",
+        "url": "https://adityaraghuvanshi.com/",
+        "image": "https://adityaraghuvanshi.com/og-image.jpg",
+        "jobTitle": "AI Native Product Engineer",
+        "worksFor": { "@type": "Organization", "name": "Consolto" },
+        "knowsAbout": [
+          "AI native product engineering",
+          "Full stack development",
+          "AI agents",
+          "Retrieval augmented generation",
+          "Cloud infrastructure",
+          "System design",
+          "Product strategy",
+          "React",
+          "Node.js"
+        ],
+        "sameAs": [
+          "https://github.com/adityaraghuvanshi",
+          "https://www.linkedin.com/in/raghuvanshiaditya/",
+          "https://x.com/adityaraghuv"
+        ]
+      }
+    </script>
+
+    <!-- Critical assets: self-hosted fonts and the hero portrait -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/coda-latin-800-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-wght-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/space-mono-latin-400-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/space-mono-latin-700-normal.woff2" crossorigin />
+    <link
+      rel="preload"
+      as="image"
+      href="/images/aditya-cutout-864.webp"
+      imagesrcset="/images/aditya-cutout-480.webp 480w, /images/aditya-cutout-640.webp 640w, /images/aditya-cutout-864.webp 864w"
+      imagesizes="(min-width: 640px) and (min-aspect-ratio: 1/1) 45vw, 80vw"
+      fetchpriority="high"
+    />
+
+    <!-- Security headers (CSP, HSTS, framing, ...) are sent by the server: see vercel.json -->
+
   </head>
   <body>
+    <!-- Loader: static so it animates from the first paint; src/components/ui/loading-screen.tsx takes it over -->
+    <div id="ld" class="ld-root" data-phase="loading" role="status" aria-live="polite" aria-label="Loading">
+      <span aria-hidden="true" class="ld-line ld-line--left"></span>
+      <span aria-hidden="true" class="ld-line ld-line--right"></span>
+      <span aria-hidden="true" class="ld-streak"></span>
+      <span aria-hidden="true" class="ld-flash"></span>
+      <span aria-hidden="true" class="ld-ring"></span>
+      <p class="ld-terminal">
+        <span aria-hidden="true" class="ld-prompt">&gt;</span><span class="ld-msg">Booting core systems</span><span aria-hidden="true" class="ld-dots">...</span><span aria-hidden="true" class="ld-cursor"></span>
+      </p>
+    </div>
     <div id="root"></div>
+    <noscript>
+      <p class="noscript-msg">Aditya Raghuvanshi, AI Native Product Engineer. Please enable JavaScript to view this portfolio.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,3 +1,11 @@
 node_modules
-
-package-lock.json
+dist-ssr
+*.local
+.env
+.env.*
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+.vercel
+.DS_Store
+Thumbs.db

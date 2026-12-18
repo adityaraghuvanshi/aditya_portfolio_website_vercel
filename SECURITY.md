@@ -1,128 +1,55 @@
-# Security Implementation
+# Security
 
-This document outlines the security measures implemented in this portfolio website.
+This is a static, client-only site: no backend, no database, no cookies, and nothing a visitor types is sent to a
+server by the site. The contact form opens the visitor's own WhatsApp or Gmail with the message filled in.
 
-## Security Features
+## HTTP headers (`vercel.json`)
 
-### 1. Rate Limiting
-- **Client-side rate limiting**: 3 requests per 60 seconds per session
-- Prevents spam and abuse of the contact form
-- Automatic cleanup of expired rate limit entries
-- Visual feedback showing remaining requests
+All security headers are sent by the server. There are no `<meta http-equiv>` copies in `index.html`.
 
-### 2. Input Validation & Sanitization
-- **Name validation**: 
-  - Only letters, spaces, hyphens, and apostrophes allowed
-  - Maximum 100 characters
-  - Required field
-- **Email validation**:
-  - Standard email format validation
-  - Maximum 254 characters (RFC 5321 compliant)
-  - Optional field
-- **Message validation**:
-  - Maximum 2000 characters
-  - Required field
-- **XSS Prevention**:
-  - All inputs are sanitized to remove potentially dangerous characters
-  - Removes `<`, `>`, `javascript:`, and event handlers
-  - Trims whitespace
+| Header | Value / purpose |
+| --- | --- |
+| `Content-Security-Policy` | Everything `'self'` only. No `'unsafe-inline'` or `'unsafe-eval'`, no third-party origins, no `data:` URLs. `object-src`, `frame-src`, `worker-src`, `media-src` are `'none'`. `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests`. |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` |
+| `X-Frame-Options` | `DENY` (clickjacking; legacy twin of `frame-ancestors`) |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | Camera, microphone, geolocation, payment, USB, serial, Bluetooth, HID, motion sensors and Topics all disabled |
+| `Cross-Origin-Opener-Policy` | `same-origin` (isolates the window from pages it opens) |
+| `Cross-Origin-Resource-Policy` | `same-site` (other sites cannot embed the files) |
+| `X-Permitted-Cross-Domain-Policies` | `none` |
+| `X-XSS-Protection` | `0` (the legacy filter is disabled, as recommended; the CSP does this job) |
 
-### 3. Spam Detection
-- Pattern-based spam detection
-- Checks for common spam keywords and patterns
-- Blocks messages with multiple spam indicators
-- Prevents commercial spam, phishing attempts, and malicious content
+### The one inline style block
 
-### 4. Security Headers
-- **X-Content-Type-Options**: Prevents MIME type sniffing
-- **X-Frame-Options**: Prevents clickjacking attacks
-- **X-XSS-Protection**: Enables browser XSS filter
-- **Referrer-Policy**: Controls referrer information
-- **Permissions-Policy**: Restricts browser features
+The loader's CSS is inline in `index.html` so the loader paints before any other file arrives. It is allowed by its
+SHA-256 hash in `style-src`, not by `'unsafe-inline'`. `vite.config.ts` checks the built page on every build and
+**fails the build** if the hash in `vercel.json` doesn't match, printing the value to paste. Styles that React sets
+through the `style` prop use the CSSOM, which CSP allows. Scripts are only the bundled files (`script-src 'self'`).
 
-### 5. Content Security Policy (CSP)
-- Restricts resource loading to trusted sources only
-- Prevents XSS attacks by controlling script execution
-- Allows only necessary external resources (fonts, WhatsApp)
-- Blocks inline scripts and styles where possible
+## Contact form (`src/components/sections/contact.tsx`, `src/utils/security.ts`)
 
-### 6. Form Security
-- **Length limits**: Prevents buffer overflow attacks
-- **Character restrictions**: Prevents injection attacks
-- **Real-time validation**: Immediate feedback to users
-- **Sanitized output**: All data is sanitized before use
+- **No server, no storage.** Nothing is posted, logged or kept on the device.
+- **Contact details** are stored base64-encoded and decoded only when someone sends, so simple scrapers reading the
+  page don't find them. The decoded values are checked: the number must be 11–15 digits, the email a valid address.
+- **Input** is length-limited (name 100, message 2000), stripped of control characters, `<`, `>`, `javascript:` and
+  inline handlers, then validated (the name allows letters in any script, spaces, `-`, `'`, `.`).
+- **URLs** are built only with `encodeURIComponent` for every part: no injection into `wa.me` or Gmail links.
+- **New windows** open with `noopener,noreferrer`, so the opened page gets no handle back to this one.
+- **Spam:** a hidden honeypot field, a simple pattern check, and a rate limit of 3 sends per minute. Validation runs
+  first, so typos don't use up sends.
 
-### 7. External Link Security
-- All external links use `rel="noopener noreferrer"`
-- WhatsApp links use secure protocol (https://wa.me)
-- Prevents tabnabbing attacks
+These checks run in the visitor's browser. They keep the text clean and stop casual abuse. They are not a server-side
+control. Nothing reaches a server, so there is nothing more to protect there.
 
-## Configuration
+## Links
 
-### Rate Limiting
-Located in `src/utils/security.ts`:
-```typescript
-RATE_LIMIT_CONFIG = {
-  maxRequests: 3,        // Max requests per window
-  windowMs: 60000,        // 1 minute window
-  maxNameLength: 100,
-  maxEmailLength: 254,
-  maxMessageLength: 2000,
-}
-```
+External links use `target="_blank"` with `rel="noopener noreferrer"`.
 
-### Security Headers
-Configured in `index.html` via meta tags. For production deployment on Vercel, consider adding these via `vercel.json`:
+## Dependencies
 
-```json
-{
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
-        {
-          "key": "X-XSS-Protection",
-          "value": "1; mode=block"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://wa.me https://*.vercel.live; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';"
-        }
-      ]
-    }
-  ]
-}
-```
+`package-lock.json` is committed, so installs are reproducible. Run `npm audit` before releases.
 
-## Best Practices
+## Reporting a vulnerability
 
-1. **Never trust client-side validation alone** - Always validate on the server side in production
-2. **Use HTTPS** - Always serve the site over HTTPS
-3. **Keep dependencies updated** - Regularly update npm packages for security patches
-4. **Monitor rate limits** - Adjust limits based on actual usage patterns
-5. **Log security events** - In production, log rate limit violations and spam attempts
-
-## Future Enhancements
-
-- Server-side rate limiting (requires backend)
-- CAPTCHA integration for additional bot protection
-- Honeypot fields for spam detection
-- IP-based rate limiting (requires backend)
-- Security event logging and monitoring
-- CSRF tokens (if adding server-side forms)
-
-## Reporting Security Issues
-
-If you discover a security vulnerability, please report it responsibly.
+Please report security issues privately through the contact options on the site rather than in a public issue.

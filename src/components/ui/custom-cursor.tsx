@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { m, useMotionValue, useSpring } from "framer-motion";
 
 const INTERACTIVE = "a, button, [role='button'], input, textarea, select, label";
 
@@ -23,131 +22,210 @@ export function CustomCursor() {
   return <CursorLayer />;
 }
 
+type Puff = { x: number; y: number; vx: number; vy: number; r: number; grow: number; a: number; life: number; max: number };
+
+/** Soft white radial sprite, rendered once and reused for every smoke puff. */
+function makeSprite() {
+  const s = document.createElement("canvas");
+  s.width = s.height = 64;
+  const g = s.getContext("2d")!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.35, "rgba(255,255,255,0.55)");
+  grad.addColorStop(0.7, "rgba(255,255,255,0.15)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return s;
+}
+
 function CursorLayer() {
-  const x = useMotionValue(-100);
-  const y = useMotionValue(-100);
-  // The ring trails slightly behind the pointer for a fluid feel; the dot is exact.
-  const ringX = useSpring(x, { stiffness: 700, damping: 45, mass: 0.4 });
-  const ringY = useSpring(y, { stiffness: 700, damping: 45, mass: 0.4 });
-  const [hovering, setHovering] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const layerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+
+  // Modal dialogs live in the browser's top layer, above any z-index. The cursor layer is a popover so it
+  // joins the top layer too, and it is re-raised whenever a dialog opens so it always stays above it.
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!layer || typeof layer.showPopover !== "function") return;
+    const raise = () => {
+      try {
+        if (layer.matches(":popover-open")) layer.hidePopover();
+        layer.showPopover();
+      } catch {
+        /* popover unsupported or detached: the z-index fallback still applies */
+      }
+    };
+    raise();
+    const mo = new MutationObserver((records) => {
+      if (records.some((r) => (r.target as Element).tagName === "DIALOG" && (r.target as HTMLDialogElement).open)) raise();
+    });
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    return () => {
+      mo.disconnect();
+      try {
+        layer.hidePopover();
+      } catch {
+        /* already hidden */
+      }
+    };
+  }, []);
 
   useEffect(() => {
-    document.documentElement.classList.add("has-custom-cursor");
+    const root = document.documentElement;
+    root.classList.add("has-custom-cursor");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const canvas = canvasRef.current!;
+    const cursor = cursorRef.current!;
     const ctx = canvas.getContext("2d")!;
+    const sprite = makeSprite();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const resize = () => {
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
 
-    const MAX = 22;
-    const points: { x: number; y: number; life: number }[] = [];
+    const MAX = 120;
+    const puffs: Puff[] = [];
     let raf = 0;
-    let hoverState = false;
+    let px = -100, py = -100; // last pointer position
+    let lx = -100, ly = -100; // last spawn position
     let shown = false;
+    let hover = false;
+    let dirty = false;
 
-    const draw = () => {
+    const place = () => {
+      cursor.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+    };
+
+    const spawn = (x: number, y: number, speed: number) => {
+      const n = speed > 30 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        if (puffs.length >= MAX) puffs.shift();
+        const max = 48 + Math.random() * 30; // frames
+        puffs.push({
+          x: x + (Math.random() - 0.5) * 4,
+          y: y + (Math.random() - 0.5) * 4,
+          vx: (Math.random() - 0.5) * 0.5,
+          vy: -0.25 - Math.random() * 0.45, // smoke rises
+          r: 5 + Math.random() * 4,
+          grow: 0.32 + Math.random() * 0.3,
+          a: 0.075 + Math.random() * 0.05,
+          life: max,
+          max,
+        });
+      }
+    };
+
+    const frame = () => {
+      if (dirty) {
+        place();
+        dirty = false;
+      }
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      for (let i = points.length - 1; i >= 0; i--) {
-        const p = points[i];
-        p.life -= 0.045;
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i];
+        p.life -= 1;
         if (p.life <= 0) {
-          points.splice(i, 1);
+          puffs.splice(i, 1);
           continue;
         }
-        const r = 0.8 + p.life * 2.6;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(196, 181, 253, ${p.life * 0.45})`;
-        ctx.fill();
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.985;
+        p.vx += (Math.random() - 0.5) * 0.06; // slight turbulence
+        p.r += p.grow;
+        const t = p.life / p.max; // 1 → 0
+        const age = p.max - p.life;
+        ctx.globalAlpha = p.a * Math.min(1, age / 6) * t * Math.sqrt(t); // soft fade-in, long fade-out
+        const s = p.r * 2;
+        ctx.drawImage(sprite, p.x - p.r, p.y - p.r, s, s);
       }
-      raf = points.length ? requestAnimationFrame(draw) : 0;
+      ctx.globalAlpha = 1;
+      raf = puffs.length || dirty ? requestAnimationFrame(frame) : 0;
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
     };
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      x.set(e.clientX);
-      y.set(e.clientY);
+      px = e.clientX;
+      py = e.clientY;
+      dirty = true;
       if (!shown) {
         shown = true;
-        setVisible(true);
+        lx = px;
+        ly = py;
+        cursor.style.opacity = "1";
       }
       if (!reduceMotion) {
-        points.unshift({ x: e.clientX, y: e.clientY, life: 1 });
-        if (points.length > MAX) points.length = MAX;
-        if (!raf) raf = requestAnimationFrame(draw);
+        const dist = Math.hypot(px - lx, py - ly);
+        if (dist > 4) {
+          // fill gaps on fast moves so the trail stays continuous
+          const steps = Math.min(6, Math.floor(dist / 8) + 1);
+          for (let s = 1; s <= steps; s++) {
+            spawn(lx + ((px - lx) * s) / steps, ly + ((py - ly) * s) / steps, dist);
+          }
+          lx = px;
+          ly = py;
+        }
       }
+      kick();
     };
 
     const onOver = (e: PointerEvent) => {
       const next = !!(e.target as HTMLElement | null)?.closest?.(INTERACTIVE);
-      if (next !== hoverState) {
-        hoverState = next;
-        setHovering(next);
+      if (next !== hover) {
+        hover = next;
+        cursor.dataset.hover = String(next);
       }
     };
 
+    const onDown = () => (cursor.dataset.down = "true");
+    const onUp = () => (cursor.dataset.down = "false");
+
     const onLeave = () => {
       shown = false;
-      setVisible(false);
+      cursor.style.opacity = "0";
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerover", onOver, { passive: true });
-    document.documentElement.addEventListener("pointerleave", onLeave);
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    root.addEventListener("pointerleave", onLeave);
     window.addEventListener("resize", resize);
 
     return () => {
-      document.documentElement.classList.remove("has-custom-cursor");
+      root.classList.remove("has-custom-cursor");
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerover", onOver);
-      document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      root.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("resize", resize);
       cancelAnimationFrame(raf);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <>
+    <div ref={layerRef} popover="manual" aria-hidden="true" className="cursor-layer">
       <canvas ref={canvasRef} aria-hidden="true" className="fixed inset-0 w-full h-full pointer-events-none z-[9998]" />
-
-      <m.div
+      <div
+        ref={cursorRef}
         aria-hidden="true"
-        className="fixed left-0 top-0 pointer-events-none z-[9999]"
-        style={{ x: ringX, y: ringY, opacity: visible ? 1 : 0 }}
+        data-hover="false"
+        data-down="false"
+        className="cursor-dot fixed left-0 top-0 pointer-events-none z-[9999] opacity-0 transition-opacity duration-200"
+        style={{ transform: "translate3d(-100px, -100px, 0)" }}
       >
-        <m.div
-          className="-translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full border-[1.5px] border-white/60"
-          style={{ boxShadow: "0 0 18px rgba(167, 139, 250, 0.35), inset 0 0 8px rgba(255, 255, 255, 0.15)" }}
-          animate={{
-            scale: hovering ? 1.6 : 1,
-            borderColor: hovering ? "rgba(167, 139, 250, 0.9)" : "rgba(255, 255, 255, 0.6)",
-            backgroundColor: hovering ? "rgba(167, 139, 250, 0.08)" : "rgba(167, 139, 250, 0)",
-          }}
-          transition={{ type: "spring", stiffness: 400, damping: 30 }}
-        />
-      </m.div>
-
-      <m.div
-        aria-hidden="true"
-        className="fixed left-0 top-0 pointer-events-none z-[9999]"
-        style={{ x, y, opacity: visible ? 1 : 0 }}
-      >
-        <m.div
-          className="-translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white"
-          style={{ boxShadow: "0 0 8px rgba(255, 255, 255, 0.8)" }}
-          animate={{ scale: hovering ? 0 : 1 }}
-          transition={{ duration: 0.15 }}
-        />
-      </m.div>
-    </>
+        <span />
+      </div>
+    </div>
   );
 }

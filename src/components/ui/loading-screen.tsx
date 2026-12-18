@@ -1,101 +1,89 @@
-"use client";
+import { useEffect } from "react";
+import { heroFontsReady, preloadPortrait } from "@/lib/hero-assets";
 
-import { m, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+/**
+ * The loader's markup (#ld) is static HTML in index.html, so its lines start colliding at first paint, before any
+ * JavaScript has arrived. This component only takes it over: it waits for the hero's fonts and portrait, then opens
+ * the circle and removes the loader. On a slow connection the collision has long played by then, so the reveal
+ * starts the moment the hero is ready instead of after a fixed animation.
+ */
 
-const MIN_MS = 900;
-const MAX_MS = 1800;
+/** The lines meet at ~40% of their 1.6s run; the circle opens from that impact. */
+const COLLIDE_MS = 680;
+/** Length of the circle reveal (matches .ld-root[data-phase="reveal"] in index.css). */
+const REVEAL_MS = 1000;
+/** Hard cap, counted from navigation start, so a slow network can never trap visitors on the loader. */
+const MAX_MS = 7000;
+
+const MESSAGES = ["Booting core systems", "Calibrating navigation array", "Establishing uplink", "Loading hero module"];
 
 interface LoadingScreenProps {
-  /** Called as the loader starts fading out, so the page intro can overlap it. */
+  /** Called as the circle starts opening, so the hero intro plays inside the reveal. */
   onDone?: () => void;
+  /** Called once the reveal has finished and the loader is gone. */
+  onGone?: () => void;
 }
 
-export function LoadingScreen({ onDone }: LoadingScreenProps) {
-  const [isLoading, setIsLoading] = useState(true);
-
+export function LoadingScreen({ onDone, onGone }: LoadingScreenProps) {
   useEffect(() => {
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      setIsLoading(false);
+    const root = document.getElementById("ld");
+    if (!root) {
       onDone?.();
+      onGone?.();
+      return;
+    }
+    const msg = root.querySelector<HTMLElement>(".ld-msg");
+    const html = document.documentElement;
+    html.style.overflow = "hidden";
+    const timers: number[] = [];
+    let revealed = false;
+
+    // how long the collision has already been running (it started with the first paint)
+    const elapsed = () => {
+      const a = root.querySelector(".ld-line")?.getAnimations?.()[0];
+      return a && a.playState !== "finished" && typeof a.currentTime === "number" ? a.currentTime : COLLIDE_MS;
     };
 
-    const start = performance.now();
-    const fontsReady = (document as Document & { fonts?: FontFaceSet }).fonts?.ready ?? Promise.resolve();
-    fontsReady.then(() => {
-      const wait = Math.max(0, MIN_MS - (performance.now() - start));
-      window.setTimeout(finish, wait);
-    });
-    const cap = window.setTimeout(finish, MAX_MS);
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      window.clearInterval(ticker);
+      if (msg) {
+        const tick = document.createElement("span");
+        tick.className = "text-accent";
+        tick.textContent = " ✓";
+        msg.replaceChildren("All systems nominal", tick);
+      }
+      root.setAttribute("aria-label", "Loaded");
+      root.dataset.phase = "reveal";
+      onDone?.();
+      timers.push(
+        window.setTimeout(() => {
+          root.remove();
+          html.style.overflow = "";
+          onGone?.();
+        }, REVEAL_MS + 50),
+      );
+    };
 
-    document.documentElement.style.overflow = "hidden";
+    Promise.all([heroFontsReady(), preloadPortrait()]).then(() => {
+      timers.push(window.setTimeout(reveal, Math.max(0, COLLIDE_MS - elapsed())));
+    });
+    timers.push(window.setTimeout(reveal, Math.max(0, MAX_MS - performance.now())));
+
+    let i = 0;
+    const ticker = window.setInterval(() => {
+      i = Math.min(i + 1, MESSAGES.length - 1);
+      if (msg) msg.textContent = MESSAGES[i];
+    }, 700);
+
     return () => {
-      window.clearTimeout(cap);
-      document.documentElement.style.overflow = "";
+      timers.forEach((t) => window.clearTimeout(t));
+      window.clearInterval(ticker);
+      if (!revealed) html.style.overflow = "";
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!isLoading) document.documentElement.style.overflow = "";
-  }, [isLoading]);
-
-  return (
-    <AnimatePresence>
-      {isLoading && (
-        <m.div
-          key="loader"
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.04 }}
-          transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
-          className="fixed inset-0 z-[10000] flex items-center justify-center bg-background overflow-hidden"
-          aria-label="Loading"
-          role="status"
-        >
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className="absolute w-[70vmin] h-[70vmin] rounded-full"
-              style={{
-                background: "radial-gradient(circle, rgba(167, 139, 250, 0.22) 0%, rgba(167, 139, 250, 0) 65%)",
-                animation: `loader-wave 2.4s cubic-bezier(0.4, 0, 0.2, 1) ${i * 0.8}s infinite`,
-                transform: "scale(0.1)",
-                opacity: 0,
-              }}
-            />
-          ))}
-
-          <span
-            className="absolute w-24 h-24"
-            style={{ animation: "loader-orbit 3s linear infinite" }}
-          >
-            {[...Array(6)].map((_, i) => {
-              const angle = (i / 6) * Math.PI * 2;
-              return (
-                <span
-                  key={i}
-                  className="absolute w-1 h-1 rounded-full bg-accent/60"
-                  style={{
-                    left: `calc(50% + ${Math.cos(angle) * 40}px - 2px)`,
-                    top: `calc(50% + ${Math.sin(angle) * 40}px - 2px)`,
-                  }}
-                />
-              );
-            })}
-          </span>
-
-          <span
-            className="relative w-2 h-2 rounded-full bg-accent"
-            style={{
-              boxShadow: "0 0 15px rgba(167, 139, 250, 0.6), 0 0 30px rgba(167, 139, 250, 0.3)",
-              animation: "loader-pulse 1.6s ease-in-out infinite",
-            }}
-          />
-        </m.div>
-      )}
-    </AnimatePresence>
-  );
+  return null;
 }

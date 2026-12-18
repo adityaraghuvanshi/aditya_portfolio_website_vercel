@@ -1,48 +1,65 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import { m, AnimatePresence } from "framer-motion";
-import { Github, Linkedin, Twitter, Mail, Code2, Menu, X } from "lucide-react";
-
-// Toggle to show/hide Projects section
-const SHOW_PROJECTS = false;
+import { Mail, Menu, X } from "lucide-react";
+import { LogoMark } from "@/components/ui/logo-mark";
+import { SOCIALS } from "@/lib/socials";
 
 const navItems = [
   { name: "Home", id: "hero" },
-  ...(SHOW_PROJECTS ? [{ name: "Featured", id: "projects" }] : []),
-  { name: "Skills", id: "skills" },
   { name: "Experience", id: "experience" },
-  { name: "Projects", id: "other-projects" },
+  { name: "Skills", id: "skills" },
   { name: "Contact", id: "contact" },
-];
-
-const socialLinks = [
-  { icon: Github, href: "https://github.com/adityaraghuvanshi", label: "GitHub" },
-  { icon: Linkedin, href: "https://www.linkedin.com/in/raghuvanshiaditya/", label: "LinkedIn" },
-  { icon: Twitter, href: "https://x.com/adityaraghuv", label: "X (Twitter)" },
 ];
 
 const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("hero");
+  const [activeIds, setActiveIds] = useState<string[]>(["hero"]);
 
-  // Active section: whichever section crosses the middle band of the viewport
+  // Active items: whatever crosses the middle band of the viewport. Experience and skills sit side by side on
+  // large screens, so both can be active at once. An element marked data-nav="<id>" stands in for #<id>.
   useEffect(() => {
+    const on = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) setActiveSection(entry.target.id);
+          const id = (entry.target as HTMLElement).dataset.nav || entry.target.id;
+          if (entry.isIntersecting) on.add(id);
+          else on.delete(id);
         }
+        if (on.size) setActiveIds(navItems.map((n) => n.id).filter((id) => on.has(id)));
       },
       { rootMargin: "-45% 0px -50% 0px" },
     );
     navItems.forEach(({ id }) => {
-      const el = document.getElementById(id);
+      const el = document.querySelector(`[data-nav="${id}"]`) ?? document.getElementById(id);
       if (el) observer.observe(el);
     });
     return () => observer.disconnect();
+  }, []);
+
+  // The contact section ends with a full social band, so the rail's links step aside once it is reached
+  const [socialAway, setSocialAway] = useState(false);
+  useEffect(() => {
+    let io: IntersectionObserver | undefined;
+    const attach = () => {
+      const el = document.getElementById("contact");
+      if (!el) return false;
+      io = new IntersectionObserver(([e]) => setSocialAway(e.isIntersecting), { rootMargin: "0px 0px -40% 0px" });
+      io.observe(el);
+      return true;
+    };
+    if (attach()) return () => io?.disconnect();
+    // sections mount a moment after the rail
+    const mo = new MutationObserver(() => attach() && mo.disconnect());
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      io?.disconnect();
+    };
   }, []);
 
   // Lock page scroll and allow Escape while the mobile menu is open
@@ -80,28 +97,26 @@ export function Navbar() {
           onClick={() => scrollToId("hero")}
           whileHover={{ scale: 1.08, rotate: 8 }}
           whileTap={{ scale: 0.95 }}
-          className="flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-accent to-accent/60 shadow-[0_8px_24px_-8px_rgba(167,139,250,0.7)]"
+          className="flex items-center justify-center w-12 h-12 rounded-xl bg-black border border-white/12 shadow-[0_8px_24px_-10px_rgba(232,22,38,0.55)] transition-colors hover:border-accent/60"
         >
-          <Code2 className="w-6 h-6 text-foreground" />
+          <LogoMark className="w-9 h-9 text-accent" />
         </m.button>
 
-        <ul className="flex flex-col gap-2 items-center">
+        <ul className="flex flex-col gap-1 items-center">
           {navItems.map((item) => {
-            const active = activeSection === item.id;
+            const active = activeIds.includes(item.id);
             return (
               <li key={item.id}>
                 <button
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  aria-label={item.name}
                   aria-current={active ? "true" : undefined}
-                  className="group relative flex items-center justify-center w-10 h-10"
+                  className="nav-item group relative grid place-items-center w-10 h-10"
                 >
-                  <span
-                    className={`block rounded-full transition-all duration-300 ${
-                      active ? "w-2.5 h-2.5 bg-accent shadow-[0_0_12px_rgba(167,139,250,0.8)]" : "w-2 h-2 bg-muted-foreground/70 group-hover:bg-accent"
-                    }`}
-                  />
+                  <span className="sr-only">{item.name}</span>
+                  <span aria-hidden="true" className="nav-pip" data-active={active}>
+                    <span className="nav-letter">{item.name.charAt(0)}</span>
+                  </span>
                   <span className="pointer-events-none absolute right-full mr-2 px-2.5 py-1 rounded-md bg-secondary/90 border border-secondary text-xs font-medium whitespace-nowrap opacity-0 translate-x-2 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0">
                     {item.name}
                   </span>
@@ -111,33 +126,31 @@ export function Navbar() {
           })}
         </ul>
 
-        <div className="flex flex-col gap-2 items-center">
-          {socialLinks.map((social) => (
-            <m.a
+        <div className="rail-social flex flex-col gap-2.5 items-center" data-away={socialAway} inert={socialAway}>
+          {SOCIALS.map((social, k) => (
+            <a
               key={social.label}
               href={social.href}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={social.label}
-              title={social.label}
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.92 }}
-              className="flex items-center justify-center w-10 h-10 rounded-lg bg-secondary/50 hover:bg-secondary hover:text-accent transition-colors"
+              aria-label={social.name}
+              title={social.name}
+              style={{ "--k": k } as CSSProperties}
+              className="rail-link flex items-center justify-center w-10 h-10 rounded-lg bg-secondary/50 hover:bg-secondary hover:text-accent"
             >
-              <social.icon className="w-4 h-4" />
-            </m.a>
+              <social.icon className="w-4 h-4" aria-hidden="true" />
+            </a>
           ))}
-          <m.button
+          <button
             type="button"
             aria-label="Contact"
             title="Contact"
             onClick={() => scrollToId("contact")}
-            whileHover={{ y: -3 }}
-            whileTap={{ scale: 0.92 }}
-            className="flex items-center justify-center w-10 h-10 rounded-lg bg-secondary/50 hover:bg-secondary hover:text-accent transition-colors"
+            style={{ "--k": SOCIALS.length } as CSSProperties}
+            className="rail-link flex items-center justify-center w-10 h-10 rounded-lg bg-secondary/50 hover:bg-secondary hover:text-accent"
           >
-            <Mail className="w-4 h-4" />
-          </m.button>
+            <Mail className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
       </m.nav>
 
@@ -188,7 +201,7 @@ export function Navbar() {
             >
               <ul className="flex flex-col gap-1">
                 {navItems.map((item, index) => {
-                  const active = activeSection === item.id;
+                  const active = activeIds.includes(item.id);
                   return (
                     <m.li
                       key={item.id}
@@ -199,7 +212,7 @@ export function Navbar() {
                       <button
                         type="button"
                         onClick={() => handleNavClick(item.id)}
-                        className={`w-full flex items-baseline gap-3 py-3 text-left text-lg font-medium transition-colors ${
+                        className={`w-full flex items-baseline gap-3 py-2.5 text-left font-display font-extrabold text-[1.75rem] leading-tight transition-colors ${
                           active ? "text-accent" : "text-foreground/80 hover:text-foreground"
                         }`}
                       >
@@ -212,16 +225,16 @@ export function Navbar() {
               </ul>
 
               <div className="mt-auto pt-6 border-t border-secondary flex gap-3">
-                {socialLinks.map((social) => (
+                {SOCIALS.map((social) => (
                   <a
                     key={social.label}
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={social.label}
+                    aria-label={social.name}
                     className="flex items-center justify-center w-11 h-11 rounded-xl bg-secondary/60 hover:bg-secondary hover:text-accent transition-colors"
                   >
-                    <social.icon className="w-5 h-5" />
+                    <social.icon className="w-5 h-5" aria-hidden="true" />
                   </a>
                 ))}
                 <button

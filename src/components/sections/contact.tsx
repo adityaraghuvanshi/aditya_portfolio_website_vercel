@@ -1,429 +1,253 @@
-"use client";
+import { useState, type ChangeEvent, type CSSProperties, type FormEvent } from "react";
+import { ArrowUpRight, Mail, MessageCircle } from "lucide-react";
+import { StackHeading } from "@/components/ui/stack-heading";
+import { useInView } from "@/hooks/use-in-view";
+import { SOCIALS } from "@/lib/socials";
+import { checkContact, CONTACT_LIMITS, takeSendSlot } from "@/utils/security";
 
-import type React from "react";
-import { m } from "framer-motion";
-import { Mail, Linkedin, Github, Twitter, ExternalLink, Send, MessageCircle, AlertCircle, CheckCircle2 } from "lucide-react";
-import { SectionTitle } from "@/components/ui/section-title";
-import { useState } from "react";
-import { useRateLimit } from "@/hooks/use-rate-limit";
-import { validateAndSanitizeForm, RATE_LIMIT_CONFIG } from "@/utils/security";
-import { deobfuscateContact } from "@/utils/encryption";
+/*
+ * Contact details are kept out of the markup and only decoded when someone acts on them, so scrapers reading the
+ * page don't find them. Nothing is sent to a server: the message opens in the visitor's own WhatsApp or Gmail.
+ */
+const ENC_WHATSAPP = "OTE5NzY3OTc1Mzg2"; // country code 91 + number
+const ENC_EMAIL = "cmFnaHV2YW5zaGlhZGl0eWEyMjExQGdtYWlsLmNvbQ==";
+
+const decode = (v: string) => {
+  try {
+    return atob(v);
+  } catch {
+    return "";
+  }
+};
+const whatsappNumber = () => {
+  const n = decode(ENC_WHATSAPP);
+  return /^\d{11,15}$/.test(n) ? n : "";
+};
+const emailAddress = () => {
+  const e = decode(ENC_EMAIL);
+  return /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(e) ? e : "";
+};
+
+/** Open an external URL in a new tab without giving it a handle back to this page. */
+const openExternal = (url: string) => {
+  const w = window.open(url, "_blank", "noopener,noreferrer");
+  if (!w) window.location.assign(url); // pop-up blocked: navigate instead
+};
+
+const openEmail = (subject: string, body: string) => {
+  const to = emailAddress();
+  if (!to) return;
+  openExternal(
+    `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+  );
+};
+
+type Channel = "whatsapp" | "email";
+
+const compose = (name: string, message: string) => ({
+  whatsapp: `Hi Aditya, I'm ${name || "…"}.\n\n${message}`,
+  subject: `Hello from ${name || "…"}`,
+  email: `Hi Aditya,\n\n${message}\n\n${name || "…"}`,
+});
 
 export function Contact() {
-  const [formState, setFormState] = useState({
-    name: "",
-    email: "",
-    message: "",
-    website: "", // Honeypot field for bot detection
-  });
+  const [ref, inView] = useInView<HTMLDivElement>("0px 0px -10% 0px");
+  const [bandRef, bandIn] = useInView<HTMLDivElement>("0px 0px -5% 0px");
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  const [trap, setTrap] = useState(""); // honeypot: people never see it, bots fill it
+  const [channel, setChannel] = useState<Channel>("whatsapp");
   const [errors, setErrors] = useState<string[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
-  const { checkLimit, remaining, getTimeUntilReset, error: rateLimitError } = useRateLimit();
+  const [sent, setSent] = useState(false);
 
-  // Obfuscated contact information - encoded to prevent scraping
-  // These values are base64 encoded and only decoded at runtime when user clicks
-  // Not visible in developer tools or source code inspection
-  const obfuscatedWhatsApp = "OTk3Njc5NzUzODY"; // Base64: 919767975386
-  const obfuscatedEmail = "cmFnaHV2YW5zaGlhZGl0eWEyMjExQGdtYWlsLmNvbQ"; // Base64: raghuvanshiaditya2211@gmail.com
+  const isWa = channel === "whatsapp";
 
-  // Decode functions - only execute when user interacts (not on page load)
-  // This prevents the values from being visible in React DevTools or network inspection
-  const getWhatsAppNumber = (): string => {
-    try {
-      if (typeof window !== 'undefined') {
-        // Decode from base64 at runtime
-        const decoded = atob(obfuscatedWhatsApp);
-        // Clear from memory immediately after use (best effort)
-        return decoded;
-      }
-      return Buffer.from(obfuscatedWhatsApp, 'base64').toString();
-    } catch {
-      return '';
-    }
-  };
+  const onChange =
+    (set: (v: string) => void, max: number) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      set(e.target.value.slice(0, max));
+      if (errors.length) setErrors([]);
+      if (sent) setSent(false);
+    };
 
-  const getEmailAddress = (): string => {
-    try {
-      if (typeof window !== 'undefined') {
-        // Decode from base64 at runtime
-        const decoded = atob(obfuscatedEmail);
-        return decoded;
-      }
-      return Buffer.from(obfuscatedEmail, 'base64').toString();
-    } catch {
-      return '';
-    }
-  };
-
-  const contactMethods = [
-    {
-      icon: Mail,
-      label: "Email",
-      value: "Click to email", // Don't show actual email in UI
-      onClick: () => {
-        // Decode email only when user clicks
-        const email = getEmailAddress();
-        const subject = encodeURIComponent("Contact from Portfolio Website");
-        const body = encodeURIComponent("Hello Aditya,\n\nI would like to get in touch with you regarding:\n\n\n\nBest regards,");
-        const gmailUrl = `https://mail.google.com/mail/?view=cm&to=${email}&su=${subject}&body=${body}`;
-        window.open(gmailUrl, "_blank", "noopener,noreferrer");
-      },
-    },
-    {
-      icon: Linkedin,
-      label: "LinkedIn",
-      value: "linkedin.com/in/raghuvanshiaditya",
-      href: "https://www.linkedin.com/in/raghuvanshiaditya/",
-    },
-    {
-      icon: Github,
-      label: "GitHub",
-      value: "github.com/adityaraghuvanshi",
-      href: "https://github.com/adityaraghuvanshi",
-    },
-    {
-      icon: Twitter,
-      label: "Twitter",
-      value: "@adityaraghuv",
-      href: "https://x.com/adityaraghuv",
-    },
-  ];
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setErrors([]);
-    setSubmitSuccess(false);
-    setIsSubmitting(true);
-
-    try {
-      // Honeypot check - if filled, it's likely a bot
-      if (formState.website) {
-        // Silently fail - don't alert bots
-        setIsSubmitting(false);
+    if (trap) return; // bot
+    const v = checkContact(name, message);
+    if (!v.valid) {
+      setErrors(v.errors);
+      return;
+    }
+    const wait = takeSendSlot();
+    if (wait) {
+      setErrors([`You've sent a few messages just now. Please wait ${wait} seconds and try again.`]);
+      return;
+    }
+    const out = compose(v.name, v.message);
+    if (isWa) {
+      const n = whatsappNumber();
+      if (!n) {
+        setErrors(["WhatsApp is unavailable right now. Please use email instead."]);
         return;
       }
-
-      // Check rate limit first
-      if (!checkLimit()) {
-        setErrors([rateLimitError || "Rate limit exceeded. Please wait before trying again."]);
-        setIsSubmitting(false);
-        return;
-      }
-
-      // Validate and sanitize input
-      const validation = validateAndSanitizeForm(
-        formState.name,
-        formState.email,
-        formState.message
-      );
-
-      if (!validation.valid) {
-        setErrors(validation.errors);
-        setIsSubmitting(false);
-        return;
-      }
-
-      // Decode WhatsApp number only when submitting (not visible in source code)
-      const whatsappNumber = getWhatsAppNumber();
-
-      // Format the message for WhatsApp (using sanitized data)
-      let whatsappMessage = `Hello! My name is ${validation.sanitized.name}`;
-      if (validation.sanitized.email) {
-        whatsappMessage += `\nEmail: ${validation.sanitized.email}`;
-      }
-      whatsappMessage += `\n\nMessage:\n${validation.sanitized.message}`;
-
-      // Encode the message for URL
-      const encodedMessage = encodeURIComponent(whatsappMessage);
-
-      // Open WhatsApp (number decoded at runtime, not visible in developer tools)
-      const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
-      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-
-      // Reset form and show success
-      setFormState({ name: "", email: "", message: "", website: "" });
-      setSubmitSuccess(true);
-
-      // Clear success message after 3 seconds
-      setTimeout(() => {
-        setSubmitSuccess(false);
-      }, 3000);
-    } catch (error) {
-      setErrors(["An error occurred. Please try again later."]);
-    } finally {
-      setIsSubmitting(false);
+      openExternal(`https://wa.me/${n}?text=${encodeURIComponent(out.whatsapp)}`);
+    } else {
+      openEmail(out.subject, out.email);
     }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-
-    // Clear errors when user starts typing
-    if (errors.length > 0) {
-      setErrors([]);
-    }
-    if (submitSuccess) {
-      setSubmitSuccess(false);
-    }
-
-    // Apply length limits
-    let trimmedValue = value;
-    if (name === "name" && value.length > RATE_LIMIT_CONFIG.maxNameLength) {
-      trimmedValue = value.slice(0, RATE_LIMIT_CONFIG.maxNameLength);
-    } else if (name === "email" && value.length > RATE_LIMIT_CONFIG.maxEmailLength) {
-      trimmedValue = value.slice(0, RATE_LIMIT_CONFIG.maxEmailLength);
-    } else if (name === "message" && value.length > RATE_LIMIT_CONFIG.maxMessageLength) {
-      trimmedValue = value.slice(0, RATE_LIMIT_CONFIG.maxMessageLength);
-    }
-
-    setFormState((prev) => ({
-      ...prev,
-      [name]: trimmedValue,
-    }));
+    setName("");
+    setMessage("");
+    setSent(true);
   };
 
   return (
-    <section className="relative py-20 md:py-28 px-5 sm:px-6 md:px-10">
-      <div className="max-w-6xl mx-auto">
-        <SectionTitle title="Let's Connect" subtitle="I'm always open to interesting conversations and opportunities" />
-
-        <div className="grid md:grid-cols-2 gap-12 md:gap-10 lg:gap-16">
-          {/* Contact Me Section */}
-          <m.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="space-y-6"
-          >
-            <h3 className="text-xl md:text-2xl font-bold">Contact me</h3>
-
-            <div className="flex flex-col gap-1 -mx-3">
-              {contactMethods.map((method, index) => {
-                const hasOnClick = 'onClick' in method && method.onClick;
-                const isMailto = method.href?.startsWith('mailto:');
-
-                if (hasOnClick) {
-                  return (
-                    <m.button
-                      key={index}
-                      onClick={method.onClick}
-                      type="button"
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: index * 0.1 }}
-                      whileHover={{ x: 4 }}
-                      className="group w-full flex items-center gap-4 p-3 rounded-xl hover:bg-secondary/30 transition-colors duration-300 text-left"
-                    >
-                      <div className="flex items-center justify-center w-12 h-12 shrink-0 rounded-xl bg-accent/10 border border-accent/20 group-hover:bg-accent/20 transition-colors">
-                        <method.icon className="w-5 h-5 text-accent" aria-hidden="true" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-foreground">{method.label}</p>
-                        <p className="text-sm text-muted-foreground group-hover:text-foreground transition-colors flex items-center gap-2 truncate">
-                          {method.value}
-                          <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </p>
-                      </div>
-                    </m.button>
-                  );
-                }
-
-                return (
-                  <m.a
-                    key={index}
-                    href={method.href}
-                    target={isMailto ? undefined : "_blank"}
-                    rel={isMailto ? undefined : "noopener noreferrer"}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.1 }}
-                    whileHover={{ x: 4 }}
-                    className="group w-full flex items-center gap-4 p-3 rounded-xl hover:bg-secondary/30 transition-colors duration-300 text-left"
-                  >
-                    <div className="flex items-center justify-center w-12 h-12 shrink-0 rounded-xl bg-accent/10 border border-accent/20 group-hover:bg-accent/20 transition-colors">
-                      <method.icon className="w-5 h-5 text-accent" aria-hidden="true" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-foreground">{method.label}</p>
-                      <p className="text-sm text-muted-foreground group-hover:text-foreground transition-colors flex items-center gap-2 truncate">
-                        {method.value}
-                        <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </p>
-                    </div>
-                  </m.a>
-                );
-              })}
-            </div>
-
-            <div className="mt-6 p-5 md:p-6 rounded-2xl border border-secondary bg-secondary/20">
-              <h4 className="font-semibold mb-2">Response Time</h4>
-              <p className="text-sm text-muted-foreground mb-4">
-                I typically respond within 24 hours. Let me know how I can help!
-              </p>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-xs text-muted-foreground">Available for new projects</span>
-              </div>
-            </div>
-          </m.div>
-
-          {/* Get in Touch Form Section */}
-          <m.form
-            onSubmit={handleSubmit}
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="space-y-6"
-          >
-            <h3 className="text-xl md:text-2xl font-bold">Get in touch</h3>
-
-            {/* Error Messages */}
-            {errors.length > 0 && (
-              <m.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="p-4 rounded-lg bg-red-500/10 border border-red-500/30"
-              >
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-red-500 mb-2">Please fix the following errors:</h4>
-                    <ul className="list-disc list-inside space-y-1 text-sm text-red-400">
-                      {errors.map((error, index) => (
-                        <li key={index}>{error}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </m.div>
-            )}
-
-            {/* Success Message */}
-            {submitSuccess && (
-              <m.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="p-4 rounded-lg bg-green-500/10 border border-green-500/30"
-              >
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-green-500" />
-                  <p className="text-sm text-green-400">
-                    Message prepared! WhatsApp should open shortly.
-                  </p>
-                </div>
-              </m.div>
-            )}
-
-
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-foreground mb-2">
-                  Name <span className="text-accent">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={formState.name}
-                  onChange={handleChange}
-                  required
-                  maxLength={RATE_LIMIT_CONFIG.maxNameLength}
-                  className="w-full px-4 py-3 rounded-xl bg-secondary/30 border border-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all text-foreground placeholder:text-muted-foreground"
-                  placeholder="Your name"
-                />
-                <p className="text-xs text-muted-foreground mt-1.5 text-right tabular-nums">
-                  {formState.name.length}/{RATE_LIMIT_CONFIG.maxNameLength} characters
-                </p>
-              </div>
-
-              {/* <div>
-                <label htmlFor="email" className="block text-sm font-medium text-foreground mb-2">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formState.email}
-                  onChange={handleChange}
-                  maxLength={RATE_LIMIT_CONFIG.maxEmailLength}
-                  className="w-full px-4 py-3 rounded-xl bg-secondary/30 border border-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all text-foreground placeholder:text-muted-foreground"
-                  placeholder="your.email@example.com"
-                />
-                {formState.email && (
-                  <p className="text-xs text-muted-foreground mt-1.5 text-right tabular-nums">
-                    {formState.email.length}/{RATE_LIMIT_CONFIG.maxEmailLength} characters
-                  </p>
-                )}
-              </div> */}
-
-              <div>
-                <label htmlFor="message" className="block text-sm font-medium text-foreground mb-2">
-                  Message <span className="text-accent">*</span>
-                </label>
-                <textarea
-                  id="message"
-                  name="message"
-                  value={formState.message}
-                  onChange={handleChange}
-                  required
-                  rows={6}
-                  maxLength={RATE_LIMIT_CONFIG.maxMessageLength}
-                  className="w-full px-4 py-3 rounded-xl bg-secondary/30 border border-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all resize-none text-foreground placeholder:text-muted-foreground"
-                  placeholder="Your message here..."
-                />
-                <p className="text-xs text-muted-foreground mt-1.5 text-right tabular-nums">
-                  {formState.message.length}/{RATE_LIMIT_CONFIG.maxMessageLength} characters
-                </p>
-              </div>
-
-              {/* Honeypot field - hidden from users, visible to bots */}
-              <div style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }} aria-hidden="true">
-                <label htmlFor="website">Website (leave blank)</label>
-                <input
-                  type="text"
-                  id="website"
-                  name="website"
-                  value={formState.website}
-                  onChange={handleChange}
-                  tabIndex={-1}
-                  autoComplete="off"
-                />
-              </div>
-
-              <m.button
-                type="submit"
-                disabled={isSubmitting || remaining === 0}
-                whileHover={!isSubmitting && remaining > 0 ? { scale: 1.02 } : {}}
-                whileTap={!isSubmitting && remaining > 0 ? { scale: 0.98 } : {}}
-                className={`w-full h-13 px-6 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all ${isSubmitting || remaining === 0
-                  ? "bg-secondary/50 text-muted-foreground cursor-not-allowed"
-                  : "bg-accent text-accent-foreground hover:shadow-lg hover:shadow-accent/50"
-                  }`}
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                    Processing...
-                  </>
-                ) : (
-                  <>
-                    <MessageCircle className="w-5 h-5" />
-                    Send via WhatsApp
-                  </>
-                )}
-              </m.button>
-            </div>
-
-            <p className="text-xs text-muted-foreground text-center">
-              Clicking "Send via WhatsApp" will open WhatsApp with your message
-            </p>
-          </m.form>
+    <div className="connect">
+      <div ref={ref} data-inview={inView} className="connect-main">
+        <div className="connect-head">
+          <StackHeading id="connect-title" top="Let's" bottom="Connect" kTop={2.7} kBottom={5.15} max="var(--hd-max)" />
+          <p className="rv connect-intro font-medium leading-[1.6] text-pearl/80 text-pretty" style={{ "--i": 3 } as CSSProperties}>
+            Have an idea, a product to build or a problem worth solving? Tell me about it. I usually reply within a day.
+          </p>
         </div>
+
+        <form id="connect-form" onSubmit={onSubmit} noValidate aria-labelledby="connect-title" className="hidden" />
+
+        <div className="connect-fields">
+          <div className="rv field" style={{ "--i": 4 } as CSSProperties}>
+            <label htmlFor="c-name" className="field-label">
+              Your name
+            </label>
+            <input
+              id="c-name"
+              form="connect-form"
+              name="name"
+              type="text"
+              autoComplete="name"
+              required
+              maxLength={CONTACT_LIMITS.maxName}
+              value={name}
+              onChange={onChange(setName, CONTACT_LIMITS.maxName)}
+              className="field-input"
+            />
+          </div>
+
+          <div className="rv field" style={{ "--i": 5 } as CSSProperties}>
+            <div className="flex items-baseline justify-between gap-4">
+              <label htmlFor="c-message" className="field-label">
+                Your message
+              </label>
+              <span className="field-count" aria-hidden="true">
+                {message.length}/{CONTACT_LIMITS.maxMessage}
+              </span>
+            </div>
+            <textarea
+              id="c-message"
+              form="connect-form"
+              name="message"
+              required
+              rows={3}
+              maxLength={CONTACT_LIMITS.maxMessage}
+              value={message}
+              onChange={onChange(setMessage, CONTACT_LIMITS.maxMessage)}
+              placeholder="What are we building?"
+              className="field-input field-area"
+            />
+          </div>
+
+          {/* honeypot */}
+          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label htmlFor="c-website">Website</label>
+            <input
+              id="c-website"
+              form="connect-form"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={trap}
+              onChange={(e) => setTrap(e.target.value)}
+            />
+          </div>
+
+          <fieldset className="rv" style={{ "--i": 6 } as CSSProperties}>
+            <legend className="field-label">Send it via</legend>
+            <div className="channel" data-on={channel}>
+              <span aria-hidden="true" className="channel-pill" />
+              {(["whatsapp", "email"] as const).map((c) => (
+                <label key={c} className="channel-opt" data-on={channel === c}>
+                  <input
+                    type="radio"
+                    form="connect-form"
+                    name="channel"
+                    value={c}
+                    checked={channel === c}
+                    onChange={() => setChannel(c)}
+                    className="sr-only"
+                  />
+                  {c === "whatsapp" ? (
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {c === "whatsapp" ? "WhatsApp" : "Email"}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+
+        <div className="connect-actions rv" style={{ "--i": 7 } as CSSProperties}>
+          {errors.length > 0 && (
+            <ul role="alert" className="mb-4 space-y-1 text-sm font-medium text-[#ff8a92]">
+              {errors.map((er) => (
+                <li key={er}>{er}</li>
+              ))}
+            </ul>
+          )}
+          <button type="submit" form="connect-form" className="send group">
+            {isWa ? "Send on WhatsApp" : "Send by email"}
+            <ArrowUpRight
+              className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              aria-hidden="true"
+            />
+          </button>
+          <p className="mt-3 text-xs font-medium text-pearl/60" role="status">
+            {sent
+              ? `Opened in ${isWa ? "WhatsApp" : "Gmail"}. Hit send there and I'll get back to you.`
+              : `Opens ${isWa ? "WhatsApp" : "Gmail"} with your message ready. Nothing is stored here.`}
+          </p>
+        </div>
+
+        {/* Social links: take over from the nav rail here, growing into place as you scroll */}
+        <nav ref={bandRef} data-inview={bandIn} className="connect-social" aria-label="Social links">
+          <ul className="social-grid">
+            {SOCIALS.map((s, k) => (
+              <li key={s.label} className="band-cell" style={{ "--k": k } as CSSProperties}>
+                <a href={s.href} target="_blank" rel="noopener noreferrer me" className="band-link">
+                  <span className="band-top">
+                    <s.icon className="h-5 w-5" aria-hidden="true" />
+                    {s.label}
+                    <ArrowUpRight className="band-arrow h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="band-handle">{s.handle}</span>
+                </a>
+              </li>
+            ))}
+            <li className="band-cell" style={{ "--k": 3 } as CSSProperties}>
+              <button type="button" onClick={() => openEmail("Hello from your portfolio", "Hi Aditya,\n\n")} className="band-link">
+                <span className="band-top">
+                  <Mail className="h-5 w-5" aria-hidden="true" />
+                  Email
+                  <ArrowUpRight className="band-arrow h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="band-handle">Write to me</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
-    </section>
+
+      <footer className="site-foot">
+        <p>Thought, Planned and Built by Aditya Raghuvanshi.</p>
+      </footer>
+
+    </div>
   );
 }
