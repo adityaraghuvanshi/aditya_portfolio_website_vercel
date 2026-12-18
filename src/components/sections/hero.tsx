@@ -1,9 +1,40 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
 
+const STREAM_LINE = "idea → architecture → code → ship → iterate";
+
+function useStreamedText(text: string, startDelay = 1400, speed = 45) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval> | undefined;
+    const start = setTimeout(() => {
+      interval = setInterval(() => {
+        setCount((c) => {
+          if (c >= text.length) {
+            if (interval) clearInterval(interval);
+            return c;
+          }
+          return c + 1;
+        });
+      }, speed);
+    }, startDelay);
+
+    return () => {
+      clearTimeout(start);
+      if (interval) clearInterval(interval);
+    };
+  }, [text, startDelay, speed]);
+
+  return text.slice(0, count);
+}
+
 export function Hero() {
+  const streamed = useStreamedText(STREAM_LINE);
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -142,7 +173,7 @@ export function Hero() {
             <motion.div animate={{ rotate: [0, 20, 0] }} transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY }}>
               <Sparkles className="w-4 h-4 text-accent" />
             </motion.div>
-            <span className="text-sm font-medium text-accent">Backend Developer</span>
+            <span className="text-sm font-medium text-accent">Full Stack Developer</span>
           </motion.div>
         </motion.div>
 
@@ -159,11 +190,25 @@ export function Hero() {
               }}
               transition={{ duration: 8, repeat: Number.POSITIVE_INFINITY }}
             >
-              Crafting Digital Experiences
+              Engineering Products
             </motion.span>{" "}
             <br />
-            <span className="text-accent">with Clean Code</span>
+            <span className="text-accent">End to End.</span>
           </h1>
+
+          <div
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary/30 border border-secondary/60 backdrop-blur-sm font-mono text-xs md:text-sm text-muted-foreground"
+            aria-label={STREAM_LINE}
+          >
+            <span className="text-accent">&gt;</span>
+            <span aria-hidden="true">{streamed}</span>
+            <motion.span
+              aria-hidden="true"
+              animate={{ opacity: [1, 0, 1] }}
+              transition={{ duration: 1, repeat: Number.POSITIVE_INFINITY }}
+              className="inline-block w-2 h-4 bg-accent"
+            />
+          </div>
         </motion.div>
 
         <motion.p
@@ -171,7 +216,7 @@ export function Hero() {
           transition={{ duration: 0.8, ease: [0.4, 0, 0.2, 1] as const }}
           className="text-lg md:text-xl text-muted-foreground text-center max-w-2xl mx-auto mb-8 leading-relaxed"
         >
-          I build high-performance backend systems that scale. 2+ years of production experience designing APIs, real-time infrastructure, and data pipelines with Go, Node.js, and PostgreSQL. Let's build something reliable together.
+          AI-native product engineer with 3.5 years of shipping production software. I take products from a blank page to real users: shaping the idea, designing the system, building across the stack, and owning what happens after launch.
         </motion.p>
 
         <motion.div
@@ -239,8 +284,8 @@ export function Hero() {
           className="mt-16 md:mt-20 grid grid-cols-3 gap-4 md:gap-6 max-w-2xl mx-auto px-4"
         >
           {[
-            { label: "26 Months", value: "Experience" },
-            { label: "2", value: "Projects" },
+            { label: "3.5 Years", value: "Experience" },
+            { label: "10+", value: "Projects" },
             { label: "5", value: "Tech Stacks" },
           ].map((stat, index) => (
             <motion.div

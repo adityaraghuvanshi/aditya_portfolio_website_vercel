@@ -12,6 +12,7 @@ const navItems = [
   ...(SHOW_PROJECTS ? [{ name: "Projects", href: "#projects" }] : []),
   { name: "Skills", href: "#skills" },
   { name: "Experience", href: "#experience" },
+  { name: "Projects", href: "#other-projects" },
   { name: "Contact", href: "#contact" },
 ];
 

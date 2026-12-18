@@ -6,6 +6,21 @@ import { SectionTitle } from "@/components/ui/section-title"
 
 const experiences = [
   {
+    role: "Full Stack AI Native Engineer",
+    company: "Consolto",
+    duration: "Jan 2026 - Present",
+    location: "Remote",
+    description:
+      "Building Consolto, an expert marketplace that connects people with the right experts. Own the product end-to-end, from idea and architecture through to shipping AI-native features in production.",
+    achievements: [
+      "Led product development from scratch, taking the marketplace from zero to production",
+      "Designed the full-stack architecture across frontend, backend and data layers",
+      "Built AI-native workflows into the core product experience",
+      "Shipped end-to-end features with ownership from spec to deployment",
+    ],
+    tech: ["React", "Next.js", "TypeScript", "Node.js", "LLMs", "PostgreSQL"],
+  },
+  {
     role: "Software Developer",
     company: "Macleods Pharmaceuticals.",
     duration: "Jan 2024 - Dec 2025",
@@ -15,23 +30,8 @@ const experiences = [
     achievements: [
       "Developed and maintained full-stack web applications.",
       "Led frontend architecture decisions and implemented GraphQL API integration.",
-      "Developed and maintained full-stack web applications.",
     ],
     tech: ["React", "React Native", "Node.js", "TypeScript", "JavaScript", "Express.js", "Tailwind CSS", "GraphQL", "MongoDB", "Firebase", "Git", "GitHub", "Linux"],
-  },
-  {
-    role: "Software Development Engineer - 1",
-    company: "NUVR Private Limited.",
-    duration: "Jan 2026 - Present",
-    location: "Bengaluru, Karnataka",
-    description:
-      "Contributed to building and debugging web applications. Worked with REST APIs and MySQL databases while learning modern development practices.",
-    achievements: [
-      "Fixed critical bugs in production environment",
-      "Developed 5+ REST API endpoints",
-      "Improved database query performance by 35%",
-    ],
-    tech: ["JavaScript", "Express.js", "MySQL", "React"],
   },
 ]
 

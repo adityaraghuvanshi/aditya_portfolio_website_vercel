@@ -8,13 +8,12 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Full-Stack Developer Portfolio",
+  title: "Aditya's Portfolio",
   description:
-    "Professional portfolio showcasing 26 months full-stack development experience with React, Node.js, and modern web technologies.",
+    "Professional portfolio showcasing 3.5 years of full-stack development experience with React, Node.js, and modern web technologies.",
   generator: "v0.app",
-  metadataBase: new URL("https://example.com"),
   openGraph: {
-    title: "Full-Stack Developer Portfolio",
+    title: "Aditya's Portfolio Website",
     description: "Explore my projects and technical expertise",
     type: "website",
   },
