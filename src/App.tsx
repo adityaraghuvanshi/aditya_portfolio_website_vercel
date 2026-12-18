@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/react";
 import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/sections/hero";
 import { Projects } from "@/components/sections/projects";
@@ -43,6 +44,7 @@ export default function App() {
           <Contact />
         </section>
       </main>
+      <Analytics />
     </div>
   );
 }
