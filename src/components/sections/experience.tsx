@@ -18,7 +18,7 @@ const ROLES: Role[] = [
     id: "consolto",
     company: "Consolto",
     role: "Full Stack AI Native Engineer",
-    duration: "Jan 2026 – Present",
+    duration: "Mar 2026 – Present",
     location: "Remote",
     current: true,
     summary: "Consolto is an expert marketplace that connects people with the right experts.",
@@ -28,6 +28,20 @@ const ROLES: Role[] = [
       "Helping businesses adopt agentic AI solutions that automate everyday work",
       "Planning and running AI-powered marketing campaigns that bring experts and customers onto the marketplace",
       "Turning customer feedback into clear product decisions and fast, reliable releases",
+    ],
+  },
+  {
+    id: "nuvr",
+    company: "NUVR",
+    role: "Software Development Engineer - 1",
+    duration: "Jan 2026 – Feb 2026",
+    location: "Bengaluru, Karnataka",
+    summary:
+      "Contributed to building and debugging web applications. Worked with REST APIs and MySQL databases while learning modern development practices.",
+    points: [
+      "Fixed critical bugs in production environment",
+      "Developed 5+ REST API endpoints",
+      "Improved database query performance by 35%",
     ],
   },
   {
@@ -41,19 +55,6 @@ const ROLES: Role[] = [
     points: [
       "Developed and maintained full-stack web applications",
       "Led frontend architecture decisions and implemented GraphQL API integration",
-    ],
-  },
-  {
-    id: "nuvr",
-    company: "NUVR",
-    role: "Software Development Engineer - 1",
-    location: "Bengaluru, Karnataka",
-    summary:
-      "Contributed to building and debugging web applications. Worked with REST APIs and MySQL databases while learning modern development practices.",
-    points: [
-      "Fixed critical bugs in production environment",
-      "Developed 5+ REST API endpoints",
-      "Improved database query performance by 35%",
     ],
   },
 ];

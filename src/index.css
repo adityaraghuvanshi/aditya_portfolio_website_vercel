@@ -155,11 +155,11 @@
   --pad: 1.25rem;
   /* Stacked (phones, portrait tablets): the portrait box matches the image's 3:4 ratio exactly, centred,
      and is lifted to absorb the empty band above the head (11% of the cutout). */
-  --img-w: min(calc(100cqw - 2 * var(--pad)), calc(58svh * 0.75));
+  --img-w: min(calc(100cqw - 2 * var(--pad)), calc(44svh * 0.75));
   --img-h: calc(var(--img-w) * 4 / 3);
   --img-shift: calc(var(--img-h) * -0.085);
   --img-end: calc(var(--img-h) + var(--img-shift));
-  --name-fs: min(18svh, calc((100cqw - 2 * var(--pad)) / 3.92));
+  --name-fs: min(22svh, calc((100cqw - 2 * var(--pad)) / 3.92));
   --raghu-fs: min(calc((100cqw - 2 * var(--pad)) / 8.15), calc(var(--name-fs) * 0.48));
   --left-w: 100%;
   --room: calc(100cqw - 2 * var(--pad));
@@ -168,20 +168,20 @@
 /* Copy scale: mobile values here, landscape screens scale with both width and height so it fills the column
    without pushing past one screen. */
 .hero {
-  --t-role: 0.95rem;
-  --t-body: 1rem;
-  --t-word: 2.15rem;
+  --t-role: 1.05rem;
+  --t-body: 1.12rem;
+  --t-word: 2.4rem;
   --t-chip: 0.68rem;
   --gap: 1.5rem;
 }
 @media (min-width: 640px) {
-  .hero { --pad: 2rem; --t-role: 1.05rem; --t-body: 1.1rem; --t-word: 2.7rem; --t-chip: 0.75rem; }
+  .hero { --pad: 2rem; --t-role: 1.3rem; --t-body: 1.35rem; --t-word: 3.2rem; --t-chip: 0.75rem; }
 }
 @media (min-width: 768px) {
-  .hero { --pad: 3rem; --t-role: 1.15rem; --t-body: 1.2rem; --t-word: 3rem; --t-chip: 0.8rem; }
+  .hero { --pad: 3rem; --t-role: 1.6rem; --t-body: 1.6rem; --t-word: 3.8rem; --t-chip: 0.8rem; }
 }
 @media (min-width: 1000px) and (max-aspect-ratio: 1/1) {
-  .hero { --t-role: 1.3rem; --t-body: 1.35rem; --t-word: 3.6rem; --t-chip: 0.9rem; }
+  .hero { --t-role: 1.75rem; --t-body: 1.75rem; --t-word: 4.2rem; --t-chip: 1rem; }
 }
 @media (min-width: 640px) and (min-aspect-ratio: 1/1) {
   .hero {
